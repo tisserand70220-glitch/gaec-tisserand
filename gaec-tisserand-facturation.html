@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Gaec Tisserand - Facturation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -579,28 +581,128 @@ const formatDate = iso => {
   return p[2] + "/" + p[1] + "/" + p[0];
 };
 
-// load function provided by Firebase init above
-// save function provided by Firebase init above
-// subscribe function provided by Firebase init above
+// ─── EAN-13 ────
+const EAN_PREFIX = "376001052"; // préfixe GS1 déduit des codes existants
+const eanCheckDigit = d12 => {
+  let s = 0;
+  for (let i = 0; i < 12; i++) s += parseInt(d12[i], 10) * (i % 2 === 0 ? 1 : 3);
+  return String((10 - s % 10) % 10);
+};
+const eanIsValid = c => /^\d{13}$/.test(c) && eanCheckDigit(c.slice(0, 12)) === c[12];
+const EAN_L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"];
+const EAN_G = ["0100111", "0110011", "0011011", "0100001", "0011101", "0111001", "0000101", "0010001", "0001001", "0010111"];
+const EAN_R = ["1110010", "1100110", "1101100", "1000010", "1011100", "1001110", "1010000", "1000100", "1001000", "1110100"];
+const EAN_PARITY = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"];
+// SVG du code-barres (largeur en mm, hauteur proportionnelle)
+const eanSVG = (code, widthMm) => {
+  if (!eanIsValid(code)) return "";
+  const d = code.split("").map(Number);
+  const par = EAN_PARITY[d[0]];
+  let bits = "101";
+  for (let i = 1; i <= 6; i++) bits += (par[i - 1] === "L" ? EAN_L : EAN_G)[d[i]];
+  bits += "01010";
+  for (let i = 7; i <= 12; i++) bits += EAN_R[d[i]];
+  bits += "101";
+  const QL = 11,
+    W = 113,
+    H = 58;
+  const isGuard = i => i < 3 || i >= 45 && i < 50 || i >= 92;
+  let rects = "";
+  for (let i = 0; i < bits.length; i++) {
+    if (bits[i] === "1") rects += '<rect x="' + (QL + i) + '" y="0" width="1" height="' + (isGuard(i) ? 51 : 46) + '"/>';
+  }
+  let txt = '<text x="' + (QL - 4) + '" y="56" text-anchor="middle">' + d[0] + '</text>';
+  for (let i = 0; i < 6; i++) txt += '<text x="' + (QL + 3 + 7 * i + 3.5) + '" y="56" text-anchor="middle">' + d[i + 1] + '</text>';
+  for (let i = 0; i < 6; i++) txt += '<text x="' + (QL + 50 + 7 * i + 3.5) + '" y="56" text-anchor="middle">' + d[i + 7] + '</text>';
+  const hMm = (widthMm * H / W).toFixed(2);
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + widthMm + 'mm" height="' + hMm + 'mm" shape-rendering="crispEdges"><g fill="#000">' + rects + '</g><g fill="#000" font-family="Arial,Helvetica,sans-serif" font-size="8.5">' + txt + '</g></svg>';
+};
+// Variante avec barres raccourcies (~9 %) pour laisser la place au nom au-dessus
+const eanSVGShort = (code, widthMm) => eanSVG(code, widthMm).replace(/height="46"/g, 'height="42"').replace(/height="51"/g, 'height="47"').replace(/y="56"/g, 'y="52"').replace('viewBox="0 0 113 58"', 'viewBox="0 0 113 54"').replace(/height="[\d.]+mm"/, 'height="' + (widthMm * 54 / 113).toFixed(2) + 'mm"');
+const mkEan = item => {
+  const d12 = EAN_PREFIX + item;
+  return d12 + eanCheckDigit(d12);
+};
+const DEFAULT_EAN = [{
+  id: "ean_appoteker",
+  nom: "Bouteille carrée Appoteker",
+  code: "3760010521519",
+  statut: "existant"
+}, {
+  id: "ean_camion",
+  nom: "Camion pompier",
+  code: "3760010528136",
+  statut: "existant"
+}, {
+  id: "ean_990",
+  nom: "Panier Mamyvonne",
+  code: mkEan("990"),
+  statut: "nouveau"
+}, {
+  id: "ean_991",
+  nom: "Panier Fougerollais",
+  code: mkEan("991"),
+  statut: "nouveau"
+}, {
+  id: "ean_992",
+  nom: "Panier Lorrain",
+  code: mkEan("992"),
+  statut: "nouveau"
+}, {
+  id: "ean_993",
+  nom: "Panier Saveur d'antan",
+  code: mkEan("993"),
+  statut: "nouveau"
+}, {
+  id: "ean_994",
+  nom: "Cœur de cerise 50 cl",
+  code: mkEan("994"),
+  statut: "nouveau"
+}, {
+  id: "ean_995",
+  nom: "Cœur de cerise 25 cl",
+  code: mkEan("995"),
+  statut: "nouveau"
+}, {
+  id: "ean_996",
+  nom: "Cœur de poire 50 cl",
+  code: mkEan("996"),
+  statut: "nouveau"
+}, {
+  id: "ean_997",
+  nom: "Cœur de poire 25 cl",
+  code: mkEan("997"),
+  statut: "nouveau"
+}, {
+  id: "ean_998",
+  nom: "Cœur de mirabelle 50 cl",
+  code: mkEan("998"),
+  statut: "nouveau"
+}, {
+  id: "ean_999",
+  nom: "Cœur de mirabelle 25 cl",
+  code: mkEan("999"),
+  statut: "nouveau"
+}];
 
 // ─── PALETTE ────
 const C = {
-  bg: "#f5f0e6",
+  bg: "#EEF0EC",
   card: "#ffffff",
-  gold: "#b8860b",
-  goldLight: "#faf3e0",
-  goldDark: "#7a5a00",
-  text: "#2a2118",
-  muted: "#8a7d6b",
-  border: "#e0d5c0",
-  danger: "#d32f2f",
-  dangerLight: "#ffebee",
-  accent: "#2e7d32",
-  accentLight: "#e8f5e9",
-  blue: "#1565c0",
-  blueLight: "#e3f2fd",
-  purple: "#6a1b9a",
-  purpleLight: "#f3e5f5"
+  gold: "#9C7414",
+  goldLight: "#F6F0DF",
+  goldDark: "#6E5410",
+  text: "#1E2420",
+  muted: "#5E665F",
+  border: "#D6DAD3",
+  danger: "#A8192E",
+  dangerLight: "#F7E9EB",
+  accent: "#2F6B3A",
+  accentLight: "#E7F1E8",
+  blue: "#1F5A96",
+  blueLight: "#E6EEF7",
+  purple: "#5E2A84",
+  purpleLight: "#F1EAF6"
 };
 
 // ─── MODAL COMPONENT ────
@@ -653,7 +755,7 @@ const Modal = ({
     style: {
       width: 44,
       height: 44,
-      borderRadius: 12,
+      borderRadius: 10,
       border: "none",
       background: "#f5f5f5",
       fontSize: 20,
@@ -679,7 +781,7 @@ const BigBtn = ({
   disabled: disabled,
   style: {
     padding: "14px 24px",
-    borderRadius: 12,
+    borderRadius: 10,
     border: "none",
     cursor: disabled ? "default" : "pointer",
     fontFamily: "inherit",
@@ -751,6 +853,25 @@ function App() {
   const [msg, setMsg] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [blPrompt, setBLPrompt] = useState(null);
+  // Codes-barres
+  const [eanList, setEanList] = useState(DEFAULT_EAN);
+  const [eanForm, setEanForm] = useState({
+    nom: "",
+    code: ""
+  });
+  const [eanScanOpen, setEanScanOpen] = useState(false);
+  const [eanScanErr, setEanScanErr] = useState("");
+  const [eanPrint, setEanPrint] = useState({
+    id: "",
+    pages: 1,
+    nomPremiere: true,
+    nomChaque: true
+  });
+  const [eanCalib, setEanCalib] = useState({
+    dx: 0,
+    dy: 0
+  });
+  const eanScannerRef = useRef(null);
   const [showCatRenameModal, setShowCatRenameModal] = useState(false);
   const [viewInvoice, setViewInvoice] = useState(null);
   const [catRenameForm, setCatRenameForm] = useState({
@@ -850,6 +971,15 @@ function App() {
       } else {
         setNextAvoirNum(nav);
       }
+      const eans = await load("gt-ean", null);
+      if (eans === null) {
+        await save("gt-ean", DEFAULT_EAN);
+        setEanList(DEFAULT_EAN);
+      } else {
+        setEanList(eans);
+      }
+      const calib = await load("gt-ean-calib", null);
+      if (calib) setEanCalib(calib);
       setLoading(false);
     })();
     // Real-time listeners
@@ -903,6 +1033,8 @@ function App() {
       if (d) setSavedAvoirs(d);
     }), subscribe("gt-nextavoirnum", function (d) {
       if (d) setNextAvoirNum(d);
+    }), subscribe("gt-ean", function (d) {
+      if (d) setEanList(d);
     })];
     return function () {
       unsubs.forEach(function (u) {
@@ -1640,7 +1772,7 @@ function App() {
     width: "100%",
     padding: "14px 16px",
     borderRadius: 10,
-    border: "2px solid " + C.border,
+    border: "1px solid " + C.border,
     fontFamily: "inherit",
     fontSize: 17,
     outline: "none",
@@ -1652,13 +1784,11 @@ function App() {
     appearance: "auto"
   };
   const label = {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: 700,
     color: C.muted,
     marginBottom: 6,
-    display: "block",
-    textTransform: "uppercase",
-    letterSpacing: 0.5
+    display: "block"
   };
 
   // NOTE: loading check moved to render section (must not return before hooks)
@@ -1740,7 +1870,7 @@ function App() {
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       background: C.card,
-      borderRadius: 14,
+      borderRadius: 10,
       border: "2px solid " + (client ? C.accent : C.border),
       overflow: "hidden"
     }
@@ -1782,7 +1912,7 @@ function App() {
     style: {
       padding: "8px 14px",
       borderRadius: 8,
-      border: "2px solid " + C.border,
+      border: "1px solid " + C.border,
       background: "#fff",
       fontSize: 14,
       fontWeight: 600,
@@ -1796,21 +1926,30 @@ function App() {
   React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "14px 18px",
-      background: C.blueLight,
-      borderBottom: "2px solid " + C.border,
+      background: "#fff",
+      borderBottom: "1px solid " + C.border,
       display: "flex",
       alignItems: "center",
-      gap: 10
+      gap: 12
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: 28
-    }
-  }, "1️⃣"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 18,
+      width: 30,
+      height: 30,
+      borderRadius: "50%",
+      border: "2px solid " + C.text,
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
       fontWeight: 700,
-      color: C.blue
+      fontSize: 15,
+      flexShrink: 0
+    }
+  }, "1"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 19,
+      fontWeight: 700,
+      color: C.text
     }
   }, "Choisir le client")), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -1873,8 +2012,8 @@ function App() {
   })))))), /*#__PURE__*/React.createElement("div", {
     style: {
       background: C.card,
-      borderRadius: 14,
-      border: "2px solid " + C.border,
+      borderRadius: 10,
+      border: "1px solid " + C.border,
       flex: 1,
       display: "flex",
       flexDirection: "column",
@@ -1884,26 +2023,35 @@ function App() {
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "14px 18px",
-      background: C.accentLight,
-      borderBottom: "2px solid " + C.border,
+      background: "#fff",
+      borderBottom: "1px solid " + C.border,
       display: "flex",
       alignItems: "center",
-      gap: 10
+      gap: 12
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: 28
-    }
-  }, "2️⃣"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 18,
+      width: 30,
+      height: 30,
+      borderRadius: "50%",
+      border: "2px solid " + C.text,
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
       fontWeight: 700,
-      color: C.accent
+      fontSize: 15,
+      flexShrink: 0
+    }
+  }, "2"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 19,
+      fontWeight: 700,
+      color: C.text
     }
   }, "Ajouter des produits")), /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "10px 14px",
-      borderBottom: "2px solid " + C.border,
+      borderBottom: "1px solid " + C.border,
       display: "flex",
       flexDirection: "column",
       gap: 8
@@ -2020,8 +2168,8 @@ function App() {
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       background: C.card,
-      borderRadius: 14,
-      border: "2px solid " + C.border,
+      borderRadius: 10,
+      border: "1px solid " + C.border,
       flex: 1,
       display: "flex",
       flexDirection: "column",
@@ -2030,8 +2178,8 @@ function App() {
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "14px 18px",
-      background: C.goldLight,
-      borderBottom: "2px solid " + C.border,
+      background: "#fff",
+      borderBottom: "1px solid " + C.border,
       display: "flex",
       justifyContent: "space-between",
       alignItems: "center"
@@ -2044,13 +2192,22 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: 28
-    }
-  }, "3️⃣"), /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 18,
+      width: 30,
+      height: 30,
+      borderRadius: "50%",
+      border: "2px solid " + C.text,
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
       fontWeight: 700,
-      color: C.goldDark
+      fontSize: 15,
+      flexShrink: 0
+    }
+  }, "3"), /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 19,
+      fontWeight: 700,
+      color: C.text
     }
   }, "Votre facture (", lignes.length, " produit", lignes.length > 1 ? "s" : "", ")")), lignes.length > 0 && /*#__PURE__*/React.createElement(BigBtn, {
     onClick: () => setLignes([]),
@@ -2143,7 +2300,7 @@ function App() {
         width: 44,
         height: 44,
         borderRadius: "10px 0 0 10px",
-        border: "2px solid " + C.border,
+        border: "1px solid " + C.border,
         borderRight: "none",
         background: C.dangerLight,
         fontSize: 22,
@@ -2158,7 +2315,7 @@ function App() {
       style: {
         width: 52,
         height: 44,
-        border: "2px solid " + C.border,
+        border: "1px solid " + C.border,
         textAlign: "center",
         fontSize: 18,
         fontWeight: 700,
@@ -2171,7 +2328,7 @@ function App() {
         width: 44,
         height: 44,
         borderRadius: "0 10px 10px 0",
-        border: "2px solid " + C.border,
+        border: "1px solid " + C.border,
         borderLeft: "none",
         background: C.accentLight,
         fontSize: 22,
@@ -2212,8 +2369,8 @@ function App() {
   })))), lignes.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       background: C.card,
-      borderRadius: 14,
-      border: "2px solid " + C.border,
+      borderRadius: 10,
+      border: "1px solid " + C.border,
       padding: 20
     }
   }, /*#__PURE__*/React.createElement("div", {
@@ -2245,7 +2402,7 @@ function App() {
     }
   }, vl))), totals.vol > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
-      borderTop: "2px solid " + C.border,
+      borderTop: "1px solid " + C.border,
       paddingTop: 8,
       marginTop: 4,
       display: "flex",
@@ -2286,10 +2443,10 @@ function App() {
     }
   }, fmtN(totals.alc), " L")))), /*#__PURE__*/React.createElement("div", {
     style: {
-      background: C.gold,
-      borderRadius: 14,
-      padding: 20,
-      color: "#fff",
+      background: "#fff",
+      borderTop: "3px solid " + C.gold,
+      padding: "14px 4px 4px",
+      color: C.text,
       display: "flex",
       flexDirection: "column",
       justifyContent: "center",
@@ -2299,35 +2456,35 @@ function App() {
     style: {
       display: "flex",
       justifyContent: "space-between",
-      fontSize: 16
+      fontSize: 16,
+      color: C.muted
     }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      opacity: 0.8
-    }
-  }, "Total HT"), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement("span", null, "Total HT"), /*#__PURE__*/React.createElement("span", {
     style: {
       fontWeight: 700
     }
   }, fmt(totals.totalHT))), /*#__PURE__*/React.createElement("div", {
     style: {
-      height: 2,
-      background: "rgba(255,255,255,0.3)"
+      height: 1,
+      background: C.border
     }
   }), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       justifyContent: "space-between",
-      fontSize: 26
+      alignItems: "baseline"
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      fontWeight: 700
+      fontWeight: 700,
+      fontSize: 18
     }
-  }, "TOTAL TTC"), /*#__PURE__*/React.createElement("span", {
+  }, "Total TTC"), /*#__PURE__*/React.createElement("span", {
     style: {
-      fontWeight: 800,
-      fontSize: 28
+      fontWeight: 700,
+      fontSize: 36,
+      lineHeight: 1,
+      letterSpacing: -0.5
     }
   }, fmtTTC2(totals.totalTTC))))), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -2355,14 +2512,15 @@ function App() {
     onClick: () => setPage("apercu"),
     icon: "🖨️",
     label: "Imprimer",
-    color: C.blue
+    color: "#eee",
+    textColor: C.text
   }), /*#__PURE__*/React.createElement(BigBtn, {
     onClick: async () => {
       await saveInvoice();
     },
     icon: "💾",
     label: "Enregistrer",
-    color: C.accent,
+    color: C.text,
     disabled: !client
   })))));
 
@@ -2805,6 +2963,130 @@ function App() {
   }, "Nous nous réservons la propriété des matériels et fournitures jusqu'au paiement complet du prix de l'acheteur. Notre réserve de propriété porte aussi bien sur les marchandises que sur leur prix si elles ont déjà été revendues. Loi N° 80.335 du 12 Mai 1980. Nos factures sont payables comptant sans escompte sauf accord préalable, intérêt de retard 3 fois le taux légal."))));
 
   // ═══════════════════════════════════════════════════════════════════════
+  // SAUVEGARDE LOCALE (fichier sur le PC)
+  // ═══════════════════════════════════════════════════════════════════════
+  const BACKUP_KEYS = ["gt-clients", "gt-products", "gt-invoices", "gt-nextnum", "gt-compta", "gt-custom-cats", "gt-bls", "gt-nextblnum", "gt-avoirs", "gt-nextavoirnum", "gt-ean", "gt-ean-calib"];
+  const downloadBackup = async suffix => {
+    const data = {};
+    for (const k of BACKUP_KEYS) data[k] = await load(k, null);
+    const now = new Date();
+    const stamp = now.toISOString().slice(0, 10) + "_" + String(now.getHours()).padStart(2, "0") + "h" + String(now.getMinutes()).padStart(2, "0");
+    const file = {
+      app: "gaec-tisserand-facturation",
+      version: 1,
+      date: now.toISOString(),
+      data
+    };
+    const blob = new Blob([JSON.stringify(file, null, 1)], {
+      type: "application/json"
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gaec-tisserand-sauvegarde_" + stamp + (suffix || "") + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const nbFac = Array.isArray(data["gt-invoices"]) ? data["gt-invoices"].length : 0;
+    showMsg("Sauvegarde téléchargée (" + nbFac + " factures)");
+  };
+  const restoreBackup = ev => {
+    const f = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      let file;
+      try {
+        file = JSON.parse(reader.result);
+      } catch (e) {
+        alert("Ce fichier n'est pas une sauvegarde valide.");
+        return;
+      }
+      if (!file || file.app !== "gaec-tisserand-facturation" || !file.data) {
+        alert("Ce fichier n'est pas une sauvegarde de l'appli Gaec Tisserand.");
+        return;
+      }
+      const d = file.data;
+      const nbFac = Array.isArray(d["gt-invoices"]) ? d["gt-invoices"].length : 0;
+      const nbCli = Array.isArray(d["gt-clients"]) ? d["gt-clients"].length : 0;
+      const nbProd = Array.isArray(d["gt-products"]) ? d["gt-products"].length : 0;
+      const dateTxt = file.date ? new Date(file.date).toLocaleString("fr-FR") : "date inconnue";
+      const ok = window.confirm("RESTAURER la sauvegarde du " + dateTxt + " ?\n\n" + nbFac + " factures, " + nbCli + " clients, " + nbProd + " produits.\n\nATTENTION : toutes les données actuelles seront REMPLACÉES, sur tous les appareils (PC et téléphone).\nUne copie des données actuelles va d'abord être téléchargée par sécurité.");
+      if (!ok) return;
+      await downloadBackup("_avant-restauration");
+      for (const k of BACKUP_KEYS) {
+        if (d[k] !== undefined && d[k] !== null) await save(k, d[k]);
+      }
+      showMsg("Sauvegarde restaurée — rechargement…");
+      setTimeout(() => window.location.reload(), 1500);
+    };
+    reader.readAsText(f);
+  };
+  const BackupBlock = () => /*#__PURE__*/React.createElement("div", {
+    style: {
+      padding: "20px 24px 0"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      background: C.card,
+      borderRadius: 10,
+      border: "1px solid " + C.border,
+      padding: "16px 20px",
+      display: "flex",
+      alignItems: "center",
+      gap: 14,
+      flexWrap: "wrap"
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      flex: 1,
+      minWidth: 260
+    }
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 18,
+      fontWeight: 700
+    }
+  }, "💾 Sauvegarde des données"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      color: C.muted,
+      marginTop: 4
+    }
+  }, "Télécharge un fichier sur ce PC avec toutes les données (clients, produits, factures, BL, avoirs, codes-barres). À ranger dans un dossier sûr.")), /*#__PURE__*/React.createElement(BigBtn, {
+    onClick: () => downloadBackup(""),
+    icon: "⬇️",
+    label: "Télécharger une sauvegarde",
+    color: C.accent
+  }), /*#__PURE__*/React.createElement("label", {
+    style: {
+      padding: "14px 20px",
+      borderRadius: 10,
+      border: "1px solid " + C.border,
+      background: "#fff",
+      cursor: "pointer",
+      fontSize: 16,
+      fontWeight: 700,
+      display: "flex",
+      alignItems: "center",
+      gap: 10,
+      minHeight: 52
+    }
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      fontSize: 22
+    }
+  }, "⬆️"), " Restaurer", /*#__PURE__*/React.createElement("input", {
+    type: "file",
+    accept: ".json,application/json",
+    onChange: restoreBackup,
+    style: {
+      display: "none"
+    }
+  }))));
+
+  // ═══════════════════════════════════════════════════════════════════════
   // GESTION PAGE (Clients + Products)
   // ═══════════════════════════════════════════════════════════════════════
   const GestionPage = () => /*#__PURE__*/React.createElement("div", {
@@ -2817,15 +3099,15 @@ function App() {
     style: {
       flex: 1,
       background: C.card,
-      borderRadius: 14,
-      border: "2px solid " + C.border,
+      borderRadius: 10,
+      border: "1px solid " + C.border,
       overflow: "hidden"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "16px 20px",
       background: C.blueLight,
-      borderBottom: "2px solid " + C.border,
+      borderBottom: "1px solid " + C.border,
       display: "flex",
       justifyContent: "space-between",
       alignItems: "center"
@@ -2882,7 +3164,7 @@ function App() {
       width: 44,
       height: 44,
       borderRadius: 10,
-      border: "2px solid " + C.border,
+      border: "1px solid " + C.border,
       background: "#fff",
       fontSize: 18,
       cursor: "pointer"
@@ -2911,15 +3193,15 @@ function App() {
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       background: C.card,
-      borderRadius: 14,
-      border: "2px solid " + C.border,
+      borderRadius: 10,
+      border: "1px solid " + C.border,
       overflow: "hidden"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "14px 18px",
       background: C.purpleLight,
-      borderBottom: "2px solid " + C.border,
+      borderBottom: "1px solid " + C.border,
       display: "flex",
       justifyContent: "space-between",
       alignItems: "center"
@@ -2968,7 +3250,7 @@ function App() {
       flex: 1,
       padding: "10px 14px",
       borderRadius: 8,
-      border: "2px solid " + C.border,
+      border: "1px solid " + C.border,
       fontSize: 16,
       fontFamily: "inherit",
       outline: "none"
@@ -3011,7 +3293,7 @@ function App() {
         gap: 6,
         padding: "8px 14px",
         borderRadius: 10,
-        border: "2px solid " + C.border,
+        border: "1px solid " + C.border,
         background: "#fff"
       }
     }, /*#__PURE__*/React.createElement("span", {
@@ -3043,8 +3325,8 @@ function App() {
   }))), /*#__PURE__*/React.createElement("div", {
     style: {
       background: C.card,
-      borderRadius: 14,
-      border: "2px solid " + C.border,
+      borderRadius: 10,
+      border: "1px solid " + C.border,
       overflow: "hidden",
       flex: 1
     }
@@ -3052,7 +3334,7 @@ function App() {
     style: {
       padding: "16px 20px",
       background: C.accentLight,
-      borderBottom: "2px solid " + C.border,
+      borderBottom: "1px solid " + C.border,
       display: "flex",
       justifyContent: "space-between",
       alignItems: "center"
@@ -3075,7 +3357,7 @@ function App() {
   })), /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "10px 14px",
-      borderBottom: "2px solid " + C.border
+      borderBottom: "1px solid " + C.border
     }
   }, /*#__PURE__*/React.createElement("select", {
     value: catFilter,
@@ -3210,7 +3492,7 @@ function App() {
       width: 40,
       height: 40,
       borderRadius: 8,
-      border: "2px solid " + C.border,
+      border: "1px solid " + C.border,
       background: "#fff",
       fontSize: 16,
       cursor: "pointer"
@@ -3263,11 +3545,15 @@ function App() {
             tva: l.tva,
             prixHT: l.prixHT,
             qte: 0,
-            totalHT: 0
+            totalHT: 0,
+            totalTTC: 0
           };
         }
         map[l.id].qte += l.qte;
         map[l.id].totalHT += l.prixHT * l.qte;
+        // TTC = prix TTC facturé × quantité (comme sur la facture). Anciennes lignes sans prix TTC : même calcul que leur affichage.
+        const pTTC = l.prixTTC != null ? l.prixTTC : Math.floor(l.prixHT * (1 + l.tva / 100) * 100) / 100;
+        map[l.id].totalTTC += pTTC * l.qte;
       });
     });
     const produits = Object.values(map).sort((a, b) => a.nom.localeCompare(b.nom));
@@ -3282,9 +3568,10 @@ function App() {
       totalVol += p.volTotal;
       totalAlc += p.alcPur;
       totalHT += p.totalHT;
-      p.totalTTC = Math.floor(p.totalHT * (1 + p.tva / 100) * 100) / 100;
+      p.totalTTC = Math.round(p.totalTTC * 100) / 100;
       totalTTC += p.totalTTC;
     });
+    totalTTC = Math.round(totalTTC * 100) / 100;
     return {
       produits,
       factures: monthInvoices,
@@ -3441,9 +3728,9 @@ function App() {
       key: i,
       style: {
         background: card.bg,
-        borderRadius: 14,
+        borderRadius: 10,
         padding: "18px 20px",
-        border: "2px solid " + C.border
+        border: "1px solid " + C.border
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -3462,15 +3749,15 @@ function App() {
       ref: recapPrintRef,
       style: {
         background: C.card,
-        borderRadius: 14,
-        border: "2px solid " + C.border,
+        borderRadius: 10,
+        border: "1px solid " + C.border,
         overflow: "hidden"
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         padding: "14px 18px",
         background: C.goldLight,
-        borderBottom: "2px solid " + C.border
+        borderBottom: "1px solid " + C.border
       }
     }, /*#__PURE__*/React.createElement("div", {
       className: "title",
@@ -3648,8 +3935,8 @@ function App() {
     }, fmtTTC2(rd.totalTTC))))))), rd.factures.length > 0 && /*#__PURE__*/React.createElement("div", {
       style: {
         background: C.card,
-        borderRadius: 14,
-        border: "2px solid " + C.border,
+        borderRadius: 10,
+        border: "1px solid " + C.border,
         overflow: "hidden",
         marginTop: 16
       }
@@ -3657,7 +3944,7 @@ function App() {
       style: {
         padding: "14px 18px",
         background: C.blueLight,
-        borderBottom: "2px solid " + C.border
+        borderBottom: "1px solid " + C.border
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
@@ -3981,9 +4268,9 @@ function App() {
       key: i,
       style: {
         background: card.bg,
-        borderRadius: 14,
+        borderRadius: 10,
         padding: "16px 18px",
-        border: "2px solid " + C.border
+        border: "1px solid " + C.border
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -4001,8 +4288,8 @@ function App() {
       ref: recapAlcoolPrintRef,
       style: {
         background: C.card,
-        borderRadius: 14,
-        border: "2px solid " + C.border,
+        borderRadius: 10,
+        border: "1px solid " + C.border,
         overflow: "hidden"
       }
     }, /*#__PURE__*/React.createElement("div", {
@@ -4010,7 +4297,7 @@ function App() {
       style: {
         padding: "14px 18px",
         background: C.purpleLight,
-        borderBottom: "2px solid " + C.border
+        borderBottom: "1px solid " + C.border
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -4209,7 +4496,7 @@ function App() {
       return /*#__PURE__*/React.createElement("div", {
         style: {
           padding: "14px 18px",
-          borderRadius: 12,
+          borderRadius: 10,
           marginBottom: 6,
           border: "2px solid " + (done ? C.accent : "#ffcdd2"),
           background: done ? C.accentLight : "#fff",
@@ -4235,7 +4522,7 @@ function App() {
         style: {
           width: 28,
           height: 28,
-          borderRadius: 14,
+          borderRadius: 10,
           background: "#fff",
           position: "absolute",
           top: 3,
@@ -4378,7 +4665,7 @@ function App() {
     }, "✅ " + saisies.length + " saisie" + (saisies.length > 1 ? "s" : ""))))), nonSaisies.length > 0 && /*#__PURE__*/React.createElement("div", {
       style: {
         background: C.card,
-        borderRadius: 14,
+        borderRadius: 10,
         border: "2px solid #ffcdd2",
         overflow: "hidden",
         marginBottom: 16
@@ -4502,8 +4789,8 @@ function App() {
       key: bl.id,
       style: {
         padding: "14px 18px",
-        borderRadius: 12,
-        border: "2px solid " + C.border,
+        borderRadius: 10,
+        border: "1px solid " + C.border,
         background: "#fff",
         display: "flex",
         alignItems: "center",
@@ -4622,7 +4909,7 @@ function App() {
     }, "↩️ Avoirs / Remboursements")), !showAvoirForm ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
         background: C.blueLight,
-        borderRadius: 14,
+        borderRadius: 10,
         padding: 16,
         marginBottom: 16
       }
@@ -4670,7 +4957,7 @@ function App() {
       key: av.id,
       style: {
         padding: "14px 18px",
-        borderRadius: 12,
+        borderRadius: 10,
         border: "2px solid #ffcdd2",
         background: "#fff5f5",
         display: "flex",
@@ -4750,7 +5037,7 @@ function App() {
     React.createElement("div", {
       style: {
         background: "#fff",
-        borderRadius: 14,
+        borderRadius: 10,
         border: "2px solid #ffcdd2",
         padding: 20
       }
@@ -4816,7 +5103,7 @@ function App() {
         width: 40,
         height: 40,
         borderRadius: "8px 0 0 8px",
-        border: "2px solid " + C.border,
+        border: "1px solid " + C.border,
         background: "#ffebee",
         fontSize: 20,
         cursor: "pointer",
@@ -4826,7 +5113,7 @@ function App() {
       style: {
         width: 44,
         height: 40,
-        border: "2px solid " + C.border,
+        border: "1px solid " + C.border,
         borderLeft: "none",
         borderRight: "none",
         display: "flex",
@@ -4848,7 +5135,7 @@ function App() {
         width: 40,
         height: 40,
         borderRadius: "0 8px 8px 0",
-        border: "2px solid " + C.border,
+        border: "1px solid " + C.border,
         background: C.accentLight,
         fontSize: 20,
         cursor: "pointer",
@@ -4886,6 +5173,591 @@ function App() {
   // ═══════════════════════════════════════════════════════════════════════
   // DASHBOARD PAGE
   // ═══════════════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════════════════
+  // CODES-BARRES EAN-13
+  // ═══════════════════════════════════════════════════════════════════════
+  const saveEanList = async u => {
+    setEanList(u);
+    await save("gt-ean", u);
+  };
+  const addEan = async statut => {
+    const nom = eanForm.nom.trim();
+    let code = eanForm.code.replace(/\D/g, "");
+    if (!nom) {
+      alert("Indiquez le nom du produit");
+      return;
+    }
+    if (code.length === 12) code = code + eanCheckDigit(code);
+    if (!eanIsValid(code)) {
+      alert("Code invalide : il faut 13 chiffres avec une clé de contrôle correcte (ou 12 chiffres, la clé est alors calculée).");
+      return;
+    }
+    const dup = eanList.find(e => e.code === code);
+    if (dup) {
+      alert("Ce code est déjà utilisé par : " + dup.nom);
+      return;
+    }
+    await saveEanList([...eanList, {
+      id: "ean_" + Date.now(),
+      nom,
+      code,
+      statut: statut || "existant"
+    }]);
+    setEanForm({
+      nom: "",
+      code: ""
+    });
+    showMsg("Code-barres ajouté !");
+  };
+  const generateEan = async () => {
+    const nom = eanForm.nom.trim();
+    if (!nom) {
+      alert("Indiquez d'abord le nom du nouveau produit");
+      return;
+    }
+    const used = new Set(eanList.map(e => e.code.slice(0, 12)));
+    let item = null;
+    for (let n = 999; n >= 0; n--) {
+      const s = String(n).padStart(3, "0");
+      if (!used.has(EAN_PREFIX + s)) {
+        item = s;
+        break;
+      }
+    }
+    if (!item) {
+      alert("Plus aucun numéro libre sur ce préfixe");
+      return;
+    }
+    const code = mkEan(item);
+    await saveEanList([...eanList, {
+      id: "ean_" + Date.now(),
+      nom,
+      code,
+      statut: "nouveau"
+    }]);
+    setEanForm({
+      nom: "",
+      code: ""
+    });
+    showMsg("Nouveau code créé : " + code);
+  };
+  const toggleEanStatut = async id => {
+    await saveEanList(eanList.map(e => e.id === id ? {
+      ...e,
+      statut: e.statut === "nouveau" ? "existant" : "nouveau"
+    } : e));
+  };
+  const renameEan = async e => {
+    const n = window.prompt("Nouveau nom du produit :", e.nom);
+    if (n && n.trim()) await saveEanList(eanList.map(x => x.id === e.id ? {
+      ...x,
+      nom: n.trim()
+    } : x));
+  };
+  const deleteEan = async id => {
+    await saveEanList(eanList.filter(e => e.id !== id));
+    setConfirmDelete(null);
+    showMsg("Code-barres supprimé");
+  };
+
+  // Scanner caméra (bibliothèque chargée seulement à l'ouverture)
+  useEffect(() => {
+    if (!eanScanOpen) return;
+    let cancelled = false;
+    setEanScanErr("");
+    const start = () => {
+      if (cancelled) return;
+      try {
+        const sc = new window.Html5Qrcode("ean-reader", {
+          formatsToSupport: [window.Html5QrcodeSupportedFormats.EAN_13],
+          verbose: false
+        });
+        eanScannerRef.current = sc;
+        sc.start({
+          facingMode: "environment"
+        }, {
+          fps: 10,
+          qrbox: {
+            width: 280,
+            height: 140
+          }
+        }, txt => {
+          const c = String(txt).replace(/\D/g, "");
+          setEanForm(f => ({
+            ...f,
+            code: c
+          }));
+          sc.stop().catch(() => {});
+          eanScannerRef.current = null;
+          setEanScanOpen(false);
+          showMsg("Code scanné : " + c);
+        }, () => {}).catch(() => setEanScanErr("Impossible d'accéder à la caméra. Autorisez la caméra dans le navigateur, ou tapez le code à la main."));
+      } catch (e) {
+        setEanScanErr("Le scanner n'a pas pu démarrer. Tapez le code à la main.");
+      }
+    };
+    if (window.Html5Qrcode) {
+      setTimeout(start, 200);
+    } else {
+      const s = document.createElement("script");
+      s.src = "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
+      s.onload = () => setTimeout(start, 200);
+      s.onerror = () => setEanScanErr("Impossible de charger le scanner (connexion internet ?). Tapez le code à la main.");
+      document.head.appendChild(s);
+    }
+    return () => {
+      cancelled = true;
+      if (eanScannerRef.current) {
+        eanScannerRef.current.stop().catch(() => {});
+        eanScannerRef.current = null;
+      }
+    };
+  }, [eanScanOpen]);
+
+  // Planche A4 : 65 étiquettes 38 × 21,2 mm (5 colonnes × 13 lignes) — réf. 118990F
+  const printEanSheet = () => {
+    const e = eanList.find(x => x.id === eanPrint.id);
+    if (!e) {
+      alert("Choisissez un produit");
+      return;
+    }
+    const w = window.open("", "_blank");
+    if (!w) {
+      alert("Autorisez les popups pour imprimer");
+      return;
+    }
+    const pages = Math.max(1, Math.min(20, parseInt(eanPrint.pages, 10) || 1));
+    const COLS = 5,
+      ROWS = 13,
+      LW = 38,
+      LH = 21.2,
+      GAPX = 2.5;
+    const left0 = (210 - COLS * LW - (COLS - 1) * GAPX) / 2 + (parseFloat(eanCalib.dx) || 0);
+    const top0 = (297 - ROWS * LH) / 2 + (parseFloat(eanCalib.dy) || 0);
+    const nomEsc = e.nom.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const svg = eanPrint.nomChaque ? '<div class="n">' + nomEsc + '</div>' + eanSVGShort(e.code, 34) : eanSVG(e.code, 34);
+    let body = "";
+    for (let p = 0; p < pages; p++) {
+      body += '<div class="page">';
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const first = p === 0 && r === 0 && c === 0 && eanPrint.nomPremiere;
+        body += '<div class="lab" style="left:' + (left0 + c * (LW + GAPX)).toFixed(2) + 'mm;top:' + (top0 + r * LH).toFixed(2) + 'mm">' + (first ? '<div class="nom">' + nomEsc + '</div>' : svg) + '</div>';
+      }
+      body += '</div>';
+    }
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Codes-barres ' + nomEsc + '</title><style>@page{size:A4 portrait;margin:0;}*{margin:0;padding:0;box-sizing:border-box;}body{font-family:Arial,sans-serif;}.page{position:relative;width:210mm;height:297mm;page-break-after:always;overflow:hidden;}.page:last-child{page-break-after:auto;}.lab{position:absolute;width:' + LW + 'mm;height:' + LH + 'mm;display:flex;flex-direction:column;align-items:center;justify-content:center;}.n{font-size:6.5pt;font-weight:700;line-height:1;margin-bottom:0.6mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36mm;}.nom{font-size:11pt;font-weight:700;text-align:center;padding:0 2mm;line-height:1.2;}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style></head><body>' + body + '</body></html>');
+    w.document.close();
+    setTimeout(() => {
+      try {
+        w.print();
+      } catch (er) {}
+    }, 500);
+  };
+  const EanPage = () => {
+    const nbNouveaux = eanList.filter(e => e.statut === "nouveau").length;
+    const formCode = eanForm.code.replace(/\D/g, "");
+    const formHint = formCode.length === 0 ? "" : formCode.length === 12 ? "Clé calculée : " + formCode + eanCheckDigit(formCode) : formCode.length === 13 ? eanIsValid(formCode) ? "✅ Code valide" : "❌ Clé de contrôle incorrecte" : formCode.length + " chiffres (il en faut 12 ou 13)";
+    const sel = eanList.find(x => x.id === eanPrint.id);
+    const sorted = [...eanList].sort((a, b) => a.nom.localeCompare(b.nom));
+    return /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: "20px 24px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 16
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 22,
+        fontWeight: 700
+      }
+    }, "🏷️ Codes-barres EAN-13"), nbNouveaux > 0 && /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: "14px 18px",
+        background: "#fff8e1",
+        border: "2px solid #ffe082",
+        borderRadius: 10,
+        fontSize: 15,
+        lineHeight: 1.5
+      }
+    }, /*#__PURE__*/React.createElement("strong", {
+      style: {
+        color: "#e65100"
+      }
+    }, "⚠️ ", nbNouveaux, " code(s) « À déclarer GS1 »"), /*#__PURE__*/React.createElement("br", null), "Ces codes ont été créés ici. Avant d'imprimer en quantité, vérifiez dans votre espace GS1 France (CodeOnline) qu'ils ne sont pas déjà utilisés, puis déclarez-les. Cliquez ensuite sur « Marquer déclaré »."), /*#__PURE__*/React.createElement("div", {
+      style: {
+        background: C.card,
+        borderRadius: 10,
+        border: "1px solid " + C.border,
+        padding: 18
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 17,
+        fontWeight: 700,
+        marginBottom: 12
+      }
+    }, "➕ Ajouter un code"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gap: 12
+      }
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
+      style: label
+    }, "Nom du produit"), /*#__PURE__*/React.createElement("input", {
+      value: eanForm.nom,
+      onChange: ev => setEanForm({
+        ...eanForm,
+        nom: ev.target.value
+      }),
+      style: input,
+      placeholder: "ex : Kirsch 70 cl"
+    })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
+      style: label
+    }, "Code EAN-13"), /*#__PURE__*/React.createElement("input", {
+      value: eanForm.code,
+      onChange: ev => setEanForm({
+        ...eanForm,
+        code: ev.target.value
+      }),
+      style: {
+        ...input,
+        fontFamily: "monospace",
+        letterSpacing: 1
+      },
+      placeholder: "13 chiffres (ou douchette)",
+      inputMode: "numeric"
+    }), formHint && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13,
+        marginTop: 4,
+        color: formHint.startsWith("❌") ? C.danger : C.muted
+      }
+    }, formHint))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "flex",
+        gap: 10,
+        marginTop: 14,
+        flexWrap: "wrap"
+      }
+    }, /*#__PURE__*/React.createElement(BigBtn, {
+      onClick: () => setEanScanOpen(true),
+      icon: "📷",
+      label: "Scanner avec la caméra",
+      color: C.blue
+    }), /*#__PURE__*/React.createElement(BigBtn, {
+      onClick: () => addEan("existant"),
+      icon: "💾",
+      label: "Ajouter ce code",
+      color: C.accent
+    }), /*#__PURE__*/React.createElement(BigBtn, {
+      onClick: generateEan,
+      icon: "✨",
+      label: "Créer un nouveau code",
+      color: C.purple
+    })), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13,
+        color: C.muted,
+        marginTop: 10
+      }
+    }, "« Ajouter ce code » : pour un code déjà imprimé sur vos bouteilles (tapé ou scanné). « Créer un nouveau code » : attribue automatiquement le prochain numéro libre (en partant de la fin de la plage, pour éviter les doublons).")), /*#__PURE__*/React.createElement("div", {
+      style: {
+        background: C.card,
+        borderRadius: 10,
+        border: "1px solid " + C.border,
+        padding: 18
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 17,
+        fontWeight: 700,
+        marginBottom: 12
+      }
+    }, "🖨️ Imprimer une planche (65 étiquettes 38 × 21,2 mm)"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "2fr 1fr",
+        gap: 12,
+        alignItems: "end"
+      }
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
+      style: label
+    }, "Produit"), /*#__PURE__*/React.createElement("select", {
+      value: eanPrint.id,
+      onChange: ev => setEanPrint({
+        ...eanPrint,
+        id: ev.target.value
+      }),
+      style: select
+    }, /*#__PURE__*/React.createElement("option", {
+      value: ""
+    }, "— Choisir —"), sorted.map(e => /*#__PURE__*/React.createElement("option", {
+      key: e.id,
+      value: e.id
+    }, e.nom + " — " + e.code + (e.statut === "nouveau" ? " (à déclarer)" : ""))))), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
+      style: label
+    }, "Nombre de feuilles"), /*#__PURE__*/React.createElement("input", {
+      type: "number",
+      min: "1",
+      max: "20",
+      value: eanPrint.pages,
+      onChange: ev => setEanPrint({
+        ...eanPrint,
+        pages: ev.target.value
+      }),
+      style: input
+    }))), /*#__PURE__*/React.createElement("label", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        marginTop: 12,
+        fontSize: 15,
+        cursor: "pointer"
+      }
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "checkbox",
+      checked: eanPrint.nomPremiere,
+      onChange: ev => setEanPrint({
+        ...eanPrint,
+        nomPremiere: ev.target.checked
+      }),
+      style: {
+        width: 20,
+        height: 20
+      }
+    }), "Nom du produit dans la 1re case de la 1re feuille"), /*#__PURE__*/React.createElement("label", {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        marginTop: 8,
+        fontSize: 15,
+        cursor: "pointer"
+      }
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "checkbox",
+      checked: eanPrint.nomChaque,
+      onChange: ev => setEanPrint({
+        ...eanPrint,
+        nomChaque: ev.target.checked
+      }),
+      style: {
+        width: 20,
+        height: 20
+      }
+    }), "Nom sur chaque étiquette (au-dessus du code-barres)"), sel && /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 14,
+        display: "flex",
+        alignItems: "center",
+        gap: 16,
+        flexWrap: "wrap"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        background: "#fff",
+        border: "1px dashed #bbb",
+        width: "38mm",
+        height: "21.2mm",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center"
+      },
+      dangerouslySetInnerHTML: {
+        __html: eanPrint.nomChaque ? '<div style="font-size:6.5pt;font-weight:700;line-height:1;margin-bottom:0.6mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36mm">' + sel.nom.replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</div>' + eanSVGShort(sel.code, 34) : eanSVG(sel.code, 34)
+      }
+    }), /*#__PURE__*/React.createElement(BigBtn, {
+      onClick: printEanSheet,
+      icon: "🖨️",
+      label: "Imprimer la planche",
+      color: C.accent
+    })), /*#__PURE__*/React.createElement("details", {
+      style: {
+        marginTop: 14
+      }
+    }, /*#__PURE__*/React.createElement("summary", {
+      style: {
+        cursor: "pointer",
+        fontSize: 14,
+        color: C.muted
+      }
+    }, "Réglage si l'impression est décalée sur les étiquettes"), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr auto",
+        gap: 12,
+        alignItems: "end",
+        marginTop: 10
+      }
+    }, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
+      style: label
+    }, "Décalage horizontal (mm)"), /*#__PURE__*/React.createElement("input", {
+      type: "number",
+      step: "0.5",
+      value: eanCalib.dx,
+      onChange: ev => setEanCalib({
+        ...eanCalib,
+        dx: ev.target.value
+      }),
+      style: input
+    })), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("span", {
+      style: label
+    }, "Décalage vertical (mm)"), /*#__PURE__*/React.createElement("input", {
+      type: "number",
+      step: "0.5",
+      value: eanCalib.dy,
+      onChange: ev => setEanCalib({
+        ...eanCalib,
+        dy: ev.target.value
+      }),
+      style: input
+    })), /*#__PURE__*/React.createElement(BigBtn, {
+      onClick: async () => {
+        await save("gt-ean-calib", eanCalib);
+        showMsg("Réglage enregistré");
+      },
+      icon: "💾",
+      label: "Enregistrer",
+      color: "#eee",
+      textColor: C.text
+    })), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 13,
+        color: C.muted,
+        marginTop: 6
+      }
+    }, "Positif = vers la droite / vers le bas. Imprimez toujours à l'échelle 100 % (« Taille réelle »), sans marges."))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        background: C.card,
+        borderRadius: 10,
+        border: "1px solid " + C.border,
+        overflow: "hidden"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        padding: "14px 18px",
+        background: C.goldLight,
+        borderBottom: "1px solid " + C.border,
+        fontSize: 17,
+        fontWeight: 700
+      }
+    }, "📋 Codes enregistrés (", eanList.length, ")"), sorted.map((e, i) => /*#__PURE__*/React.createElement("div", {
+      key: e.id,
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 14,
+        padding: "10px 18px",
+        borderBottom: "1px solid " + C.border,
+        background: i % 2 ? C.goldLight : "#fff",
+        flexWrap: "wrap"
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        width: 150,
+        height: 77,
+        background: "#fff",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0
+      },
+      dangerouslySetInnerHTML: {
+        __html: eanSVG(e.code, 38)
+      }
+    }), /*#__PURE__*/React.createElement("div", {
+      style: {
+        flex: 1,
+        minWidth: 180
+      }
+    }, /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 17,
+        fontWeight: 700
+      }
+    }, e.nom), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontFamily: "monospace",
+        fontSize: 15,
+        color: C.muted,
+        letterSpacing: 1
+      }
+    }, e.code)), /*#__PURE__*/React.createElement("span", {
+      style: {
+        padding: "6px 12px",
+        borderRadius: 8,
+        fontSize: 13,
+        fontWeight: 700,
+        background: e.statut === "nouveau" ? "#fff3e0" : C.accentLight,
+        color: e.statut === "nouveau" ? "#e65100" : C.accent
+      }
+    }, e.statut === "nouveau" ? "À déclarer GS1" : "✅ En vente / déclaré"), /*#__PURE__*/React.createElement("button", {
+      onClick: () => toggleEanStatut(e.id),
+      style: {
+        padding: "8px 12px",
+        borderRadius: 8,
+        border: "1px solid " + C.border,
+        background: "#fff",
+        cursor: "pointer",
+        fontSize: 13,
+        fontWeight: 600,
+        fontFamily: "inherit"
+      }
+    }, e.statut === "nouveau" ? "Marquer déclaré" : "Repasser à déclarer"), /*#__PURE__*/React.createElement("button", {
+      onClick: () => {
+        setEanPrint({
+          ...eanPrint,
+          id: e.id
+        });
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth"
+        });
+      },
+      title: "Imprimer",
+      style: {
+        width: 40,
+        height: 40,
+        borderRadius: 8,
+        border: "none",
+        background: C.blueLight,
+        cursor: "pointer",
+        fontSize: 18
+      }
+    }, "🖨️"), /*#__PURE__*/React.createElement("button", {
+      onClick: () => renameEan(e),
+      title: "Renommer",
+      style: {
+        width: 40,
+        height: 40,
+        borderRadius: 8,
+        border: "none",
+        background: "#f5f5f5",
+        cursor: "pointer",
+        fontSize: 18
+      }
+    }, "✏️"), /*#__PURE__*/React.createElement("button", {
+      onClick: () => setConfirmDelete({
+        label: e.nom + " (" + e.code + ")",
+        action: () => deleteEan(e.id)
+      }),
+      title: "Supprimer",
+      style: {
+        width: 40,
+        height: 40,
+        borderRadius: 8,
+        border: "none",
+        background: C.dangerLight,
+        color: C.danger,
+        cursor: "pointer",
+        fontSize: 18
+      }
+    }, "🗑️")))));
+  };
   const dashboardMonthlyData = useMemo(() => {
     const map = {};
     savedInvoices.forEach(inv => {
@@ -4985,9 +5857,9 @@ function App() {
       key: i,
       style: {
         background: card.bg,
-        borderRadius: 14,
+        borderRadius: 10,
         padding: "18px 20px",
-        border: "2px solid " + C.border
+        border: "1px solid " + C.border
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -5005,8 +5877,8 @@ function App() {
     }, card.value)))), /*#__PURE__*/React.createElement("div", {
       style: {
         background: "#fff",
-        borderRadius: 14,
-        border: "2px solid " + C.border,
+        borderRadius: 10,
+        border: "1px solid " + C.border,
         padding: 20,
         marginBottom: 20
       }
@@ -5076,8 +5948,8 @@ function App() {
     }))), /*#__PURE__*/React.createElement("div", {
       style: {
         background: "#fff",
-        borderRadius: 14,
-        border: "2px solid " + C.border,
+        borderRadius: 10,
+        border: "1px solid " + C.border,
         padding: 20
       }
     }, /*#__PURE__*/React.createElement("div", {
@@ -5167,53 +6039,74 @@ function App() {
       alignItems: "center",
       justifyContent: "center",
       height: "100vh",
-      fontFamily: "'Segoe UI',sans-serif",
+      fontFamily: "'Atkinson Hyperlegible', system-ui, sans-serif",
       fontSize: 22,
       color: C.gold
     }
   }, "Chargement...") : /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Segoe UI', Tahoma, Verdana, sans-serif",
-      background: "linear-gradient(170deg, " + C.bg + " 0%, #ece3d0 100%)",
+      fontFamily: "'Atkinson Hyperlegible', system-ui, sans-serif",
+      fontVariantNumeric: "tabular-nums",
+      background: C.bg,
       minHeight: "100vh",
       color: C.text
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      background: "linear-gradient(135deg, #2a2118, #4a3a28)",
-      color: "#fff",
-      padding: "12px 24px",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between"
+      background: "#fff",
+      color: C.text,
+      borderBottom: "1px solid " + C.border
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
       alignItems: "center",
-      gap: 14
+      gap: 14,
+      padding: "12px 28px 6px"
     }
-  }, /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement("img", {
+    src: "data:image/png;base64," + LOGO_B64,
+    alt: "",
     style: {
-      fontSize: 36
+      height: 44,
+      width: "auto",
+      display: "block"
     }
-  }, "🏡"), /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 22,
+      fontSize: 21,
       fontWeight: 700
     }
   }, "Gaec Tisserand"), /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 12,
-      opacity: 0.6
+      fontSize: 15,
+      color: C.muted
     }
-  }, "Facturation — Fougerolles · v2.2.0"))), /*#__PURE__*/React.createElement("div", {
+  }, "Facturation, Fougerolles"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginLeft: "auto",
+      fontSize: 14,
+      color: C.muted
+    }
+  }, "v2.5.1"), /*#__PURE__*/React.createElement("button", {
+    onClick: () => setShowHistoryModal(true),
+    style: {
+      padding: "8px 14px",
+      borderRadius: 8,
+      border: "1px solid " + C.border,
+      background: "#fff",
+      color: C.text,
+      cursor: "pointer",
+      fontFamily: "inherit",
+      fontSize: 15,
+      fontWeight: 700
+    }
+  }, "Historique (", savedInvoices.length, ")")), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "flex",
-      gap: 6,
+      gap: 2,
       flexWrap: "wrap",
-      paddingBottom: 4,
-      paddingTop: 10
+      padding: "0 20px"
     }
   }, [{
     id: "facture",
@@ -5248,6 +6141,10 @@ function App() {
     icon: "📈",
     label: "Dashboard"
   }, {
+    id: "ean",
+    icon: "🏷️",
+    label: "Codes-barres"
+  }, {
     id: "apercu",
     icon: "🖨️",
     label: "Imprimer"
@@ -5265,70 +6162,41 @@ function App() {
       setPage(tab.id);
     },
     style: {
-      padding: "10px 14px",
-      borderRadius: 10,
+      padding: "12px 14px 11px",
       border: "none",
-      cursor: "pointer",
-      fontFamily: "inherit",
-      fontSize: 14,
-      fontWeight: 700,
-      whiteSpace: "nowrap",
-      flexShrink: 0,
-      background: page === tab.id ? C.gold : "rgba(255,255,255,0.1)",
-      color: page === tab.id ? "#fff" : "rgba(255,255,255,0.7)",
-      display: "flex",
-      alignItems: "center",
-      gap: 6,
-      transition: "all .2s",
-      position: "relative"
-    }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 20
-    }
-  }, tab.icon), " ", tab.label, tab.id === "compta" && unsavedComptaCount > 0 && /*#__PURE__*/React.createElement("span", {
-    style: {
-      position: "absolute",
-      top: -6,
-      right: -6,
-      background: "#d32f2f",
-      color: "#fff",
-      borderRadius: "50%",
-      width: 22,
-      height: 22,
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontSize: 11,
-      fontWeight: 800,
-      border: "2px solid #2a2118"
-    }
-  }, unsavedComptaCount))), /*#__PURE__*/React.createElement("button", {
-    onClick: () => setShowHistoryModal(true),
-    style: {
-      padding: "10px 20px",
-      borderRadius: 10,
-      border: "1px solid rgba(255,255,255,0.2)",
-      background: "rgba(255,255,255,0.08)",
-      color: "#fff",
+      borderBottom: "3px solid " + (page === tab.id ? C.gold : "transparent"),
+      background: "none",
       cursor: "pointer",
       fontFamily: "inherit",
       fontSize: 16,
-      fontWeight: 700,
+      fontWeight: page === tab.id ? 700 : 400,
+      whiteSpace: "nowrap",
+      flexShrink: 0,
+      color: page === tab.id ? C.text : C.muted,
       display: "flex",
       alignItems: "center",
-      gap: 8
+      gap: 6
     }
-  }, /*#__PURE__*/React.createElement("span", {
+  }, tab.label, tab.id === "compta" && unsavedComptaCount > 0 && /*#__PURE__*/React.createElement("span", {
     style: {
-      fontSize: 20
+      background: C.danger,
+      color: "#fff",
+      borderRadius: 11,
+      minWidth: 22,
+      height: 22,
+      padding: "0 6px",
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      fontSize: 13,
+      fontWeight: 700
     }
-  }, "📂"), " Historique (", savedInvoices.length, ")"))), unsavedComptaCount > 0 && page !== "compta" && /*#__PURE__*/React.createElement("div", {
+  }, unsavedComptaCount))))), unsavedComptaCount > 0 && page !== "compta" && /*#__PURE__*/React.createElement("div", {
     onClick: () => setPage("compta"),
     style: {
-      background: "linear-gradient(90deg, #d32f2f, #c62828)",
+      background: C.danger,
       color: "#fff",
-      padding: "10px 24px",
+      padding: "10px 28px",
       display: "flex",
       alignItems: "center",
       gap: 12,
@@ -5359,14 +6227,14 @@ function App() {
       background: C.accent,
       color: "#fff",
       padding: "14px 28px",
-      borderRadius: 12,
+      borderRadius: 10,
       fontSize: 18,
       fontWeight: 700,
       boxShadow: "0 8px 30px rgba(0,0,0,0.3)",
       zIndex: 999,
       animation: "none"
     }
-  }, "✅ ", msg), page === "facture" && FacturePage(), page === "compta" && ComptaPage(), page === "recap" && RecapPage(), page === "recapAlcool" && RecapAlcoolPage(), page === "gestion" && GestionPage(), page === "bl" && BLPage(), page === "avoir" && AvoirPage(), page === "dashboard" && DashboardPage(), page === "apercu" && ApercuPage(), /*#__PURE__*/React.createElement(Modal, {
+  }, "✅ ", msg), page === "facture" && FacturePage(), page === "compta" && ComptaPage(), page === "recap" && RecapPage(), page === "recapAlcool" && RecapAlcoolPage(), page === "gestion" && /*#__PURE__*/React.createElement(React.Fragment, null, BackupBlock(), GestionPage()), page === "bl" && BLPage(), page === "avoir" && AvoirPage(), page === "dashboard" && DashboardPage(), page === "ean" && EanPage(), page === "apercu" && ApercuPage(), /*#__PURE__*/React.createElement(Modal, {
     show: showVenteDirecte,
     title: "🏠 Vente directe — Client particulier",
     onClose: () => {
@@ -5587,7 +6455,7 @@ function App() {
   }, "TVA mixte (20% + 5,5%)")))), productForm.composite ? /*#__PURE__*/React.createElement("div", {
     style: {
       background: C.purpleLight,
-      borderRadius: 12,
+      borderRadius: 10,
       padding: 16,
       border: "2px solid " + C.purple
     }
@@ -5960,7 +6828,7 @@ function App() {
       style: {
         flex: 1,
         background: C.blueLight,
-        borderRadius: 12,
+        borderRadius: 10,
         padding: "12px 16px"
       }
     }, /*#__PURE__*/React.createElement("div", {
@@ -5989,7 +6857,7 @@ function App() {
     }, inv.client.cp)), /*#__PURE__*/React.createElement("div", {
       style: {
         background: C.goldLight,
-        borderRadius: 12,
+        borderRadius: 10,
         padding: "12px 16px"
       }
     }, /*#__PURE__*/React.createElement("div", {
@@ -6014,7 +6882,7 @@ function App() {
       }
     }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
       style: {
-        background: "#2a2118",
+        background: C.text,
         color: "#fff"
       }
     }, /*#__PURE__*/React.createElement("th", {
@@ -6098,8 +6966,8 @@ function App() {
       }
     }, fmt(l.prixHT * l.qte)))))), /*#__PURE__*/React.createElement("div", {
       style: {
-        background: "linear-gradient(135deg, #2a2118, #4a3a28)",
-        borderRadius: 14,
+        background: C.text,
+        borderRadius: 10,
         padding: 20,
         color: "#fff"
       }
@@ -6155,6 +7023,31 @@ function App() {
       }
     }, fmtTTC2(t.totalTTC)))));
   })()), /*#__PURE__*/React.createElement(ConfirmModal, null), /*#__PURE__*/React.createElement(Modal, {
+    show: eanScanOpen,
+    title: "📷 Scanner un code-barres",
+    onClose: () => setEanScanOpen(false)
+  }, /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 15,
+      color: C.muted,
+      marginBottom: 12
+    }
+  }, "Présentez le code-barres de la bouteille devant la caméra."), /*#__PURE__*/React.createElement("div", {
+    id: "ean-reader",
+    style: {
+      width: "100%",
+      minHeight: 240,
+      background: "#000",
+      borderRadius: 10,
+      overflow: "hidden"
+    }
+  }), eanScanErr && /*#__PURE__*/React.createElement("div", {
+    style: {
+      marginTop: 12,
+      color: C.danger,
+      fontWeight: 600
+    }
+  }, eanScanErr)), /*#__PURE__*/React.createElement(Modal, {
     show: !!blPrompt,
     title: "📦 Bon de livraison",
     onClose: () => setBLPrompt(null)
