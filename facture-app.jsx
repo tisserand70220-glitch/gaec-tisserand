@@ -2224,35 +2224,123 @@ export default function App() {
     });
     savedAvoirs.forEach(av => {
       const m = av.date.substring(0, 7);
-      if (map[m]) { map[m].ht -= av.totals.totalHT; map[m].ttc -= av.totals.totalTTC; }
+      // Un avoir est toujours déduit, même si son mois n'a aucune facture
+      if (!map[m]) map[m] = { ht: 0, ttc: 0, count: 0, products: {} };
+      map[m].ht -= av.totals.totalHT; map[m].ttc -= av.totals.totalTTC;
     });
     return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
   }, [savedInvoices, savedAvoirs]);
 
+  // ─── PÉRIODE DU TABLEAU DE BORD ────
+  // "tout" | "3" | "6" | "12" (derniers mois, mois en cours compris) | "a2026" (année)
+  const [dashPeriode, setDashPeriode] = useState("tout");
+  const dashPlage = useMemo(() => {
+    const cle = (a, m) => a + "-" + String(m).padStart(2, "0");
+    const d = new Date();
+    const courant = cle(d.getFullYear(), d.getMonth() + 1);
+    const ventes = savedInvoices.map(inv => inv.date.substring(0, 7)).sort();
+    const premier = ventes[0] || courant;
+    const dernier = ventes[ventes.length - 1] || courant;
+    let debut, fin;
+    const moisAvoirs = savedAvoirs.map(av => av.date.substring(0, 7)).sort();
+    if (dashPeriode === "tout") { debut = moisAvoirs[0] && moisAvoirs[0] < premier ? moisAvoirs[0] : premier; fin = dernier > courant ? dernier : courant; }
+    else if (dashPeriode[0] === "a") {
+      const a = dashPeriode.substring(1);
+      debut = a + "-01"; fin = a + "-12";
+      if (a === String(d.getFullYear())) { const v = ventes.filter(m => m.substring(0, 4) === a); const der = v[v.length - 1] || courant; fin = der > courant ? der : courant; }
+    } else {
+      const x = new Date(d.getFullYear(), d.getMonth() - (parseInt(dashPeriode, 10) - 1), 1);
+      debut = cle(x.getFullYear(), x.getMonth() + 1); fin = courant;
+    }
+    // Mois de la période, sans remonter avant la toute première facture
+    const mois = [];
+    let [a, m] = (debut < premier ? premier : debut).split("-").map(Number);
+    while (cle(a, m) <= fin && mois.length < 600) { mois.push(cle(a, m)); m++; if (m > 12) { m = 1; a++; } }
+    return { debut, fin, mois, annees: [...new Set([...ventes, ...moisAvoirs].map(x => x.substring(0, 4)))].sort().reverse() };
+  }, [dashPeriode, savedInvoices, savedAvoirs]);
+  const dansPlage = (date) => { const m = date.substring(0, 7); return m >= dashPlage.debut && m <= dashPlage.fin; };
+
+  // Bouteilles vendues (produits qui ont un volume) et moyenne par mois sur la période
+  const dashBouteilles = useMemo(() => {
+    const map = {};
+    savedInvoices.filter(inv => dansPlage(inv.date)).forEach(inv => inv.lignes.forEach(l => {
+      if (!(l.volume > 0)) return;
+      if (!map[l.nom]) map[l.nom] = { nom: l.nom, qte: 0 };
+      map[l.nom].qte += l.qte;
+    }));
+    const nb = Math.max(dashPlage.mois.length, 1);
+    const liste = Object.values(map).sort((a, b) => b.qte - a.qte || a.nom.localeCompare(b.nom)).map(p => ({ ...p, moyenne: p.qte / nb }));
+    const total = liste.reduce((t, p) => t + p.qte, 0);
+    return { liste, nb, total, moyenne: total / nb };
+  }, [savedInvoices, dashPlage]);
+
   const dashboardTopProducts = useMemo(() => {
     const map = {};
-    savedInvoices.forEach(inv => inv.lignes.forEach(l => {
+    savedInvoices.filter(inv => dansPlage(inv.date)).forEach(inv => inv.lignes.forEach(l => {
       if (!map[l.nom]) map[l.nom] = { nom: l.nom, qte: 0, ht: 0 };
       map[l.nom].qte += l.qte; map[l.nom].ht += l.prixHT * l.qte;
     }));
-    return Object.values(map).sort((a, b) => b.ht - a.ht).slice(0, 10);
-  }, [savedInvoices]);
+    const tous = Object.values(map).sort((a, b) => b.ht - a.ht);
+    return { top: tous.slice(0, 10), tous };
+  }, [savedInvoices, dashPlage]);
 
   const DashboardPage = () => {
     const MOIS = ["Jan","Fév","Mar","Avr","Mai","Juin","Juil","Août","Sep","Oct","Nov","Déc"];
-    const monthlyData = dashboardMonthlyData;
+    const monthlyData = dashboardMonthlyData.filter(([m]) => dansPlage(m));
+    // Sur une période choisie, les mois sans vente apparaissent aussi (à zéro)
+    const chartData = dashPeriode === "tout" ? monthlyData : [...new Set([...dashPlage.mois, ...monthlyData.map(([m]) => m)])].sort().map(m => monthlyData.find(([x]) => x === m) || [m, { ht: 0, ttc: 0, count: 0 }]);
 
     const totalCA = monthlyData.reduce((s, [, d]) => s + d.ttc, 0);
     const totalHT = monthlyData.reduce((s, [, d]) => s + d.ht, 0);
     const totalFactures = monthlyData.reduce((s, [, d]) => s + d.count, 0);
-    const totalAvoirs = savedAvoirs.reduce((s, a) => s + a.totals.totalTTC, 0);
+    const totalAvoirs = savedAvoirs.filter(a => dansPlage(a.date)).reduce((s, a) => s + a.totals.totalTTC, 0);
     const maxTTC = Math.max(...monthlyData.map(([, d]) => d.ttc), 1);
-    const topProducts = dashboardTopProducts;
-    const topMax = topProducts.length > 0 ? topProducts[0].ht : 1;
+    const topProducts = dashboardTopProducts.top;
+    const topMax = topProducts.length > 0 && topProducts[0].ht > 0 ? topProducts[0].ht : 1;
+    const nomMois = (m) => MOIS_NOMS[parseInt(m.substring(5), 10) - 1] + " " + m.substring(0, 4);
+    const pDebut = dashPlage.mois[0], pFin = dashPlage.mois[dashPlage.mois.length - 1];
+    const textePeriode = !pDebut ? "" : pDebut === pFin ? nomMois(pDebut) : nomMois(pDebut) + " à " + nomMois(pFin);
+
+    // Camembert : les 6 premiers produits, le reste regroupé
+    const COULEURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"];
+    const positifs = dashboardTopProducts.tous.filter(p => p.ht > 0);
+    const totalParts = positifs.reduce((t, p) => t + p.ht, 0);
+    const resteHT = positifs.slice(6).reduce((t, p) => t + p.ht, 0);
+    const parts = positifs.slice(0, 6).map((p, i) => ({ nom: p.nom, ht: p.ht, num: i + 1, couleur: COULEURS[i] }));
+    if (resteHT > 0) parts.push({ nom: "Autres produits (" + (positifs.length - 6) + ")", ht: resteHT, num: null, couleur: "#B4BDB7" });
+    let angle = -Math.PI / 2;
+    parts.forEach(p => {
+      const a = p.ht / totalParts * 2 * Math.PI, f = angle + a, mi = angle + a / 2;
+      const pt = (x, ray) => (100 + ray * Math.cos(x)).toFixed(2) + " " + (100 + ray * Math.sin(x)).toFixed(2);
+      p.pct = p.ht / totalParts * 100;
+      p.chemin = "M100 100L" + pt(angle, 96) + "A96 96 0 " + (a > Math.PI ? 1 : 0) + " 1 " + pt(f, 96) + "Z";
+      p.x = 100 + 68 * Math.cos(mi); p.y = 100 + 68 * Math.sin(mi);
+      angle = f;
+    });
+    const fmtPct = (n) => n.toFixed(1).replace(".", ",") + " %";
+    const fmtMoy = (n) => n.toFixed(1).replace(".", ",");
 
     return (
       <div style={{ padding: "20px 24px" }}>
-        <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5, marginBottom: 16 }}>Tableau de bord</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 6 }}>
+          <div style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5, marginRight: "auto" }}>Tableau de bord</div>
+          <div style={{ display: "flex", border: "1px solid #C5CEC8", borderRadius: 8, overflow: "hidden", background: "#fff" }}>
+            {[["tout", "Tout"], ["3", "3 derniers mois"], ["6", "6 derniers mois"], ["12", "12 derniers mois"]].map(([v, lb], i) => (
+              <button key={v} aria-pressed={dashPeriode === v} onClick={() => setDashPeriode(v)} style={{
+                minHeight: 46, padding: "0 16px", border: "none", borderLeft: i ? "1px solid #C5CEC8" : "none", cursor: "pointer", fontFamily: "inherit", fontSize: 16, fontWeight: 600,
+                background: dashPeriode === v ? C.accent : "#fff", color: dashPeriode === v ? "#fff" : C.text,
+              }}>{lb}</button>
+            ))}
+          </div>
+          <select aria-label="Année" value={dashPeriode[0] === "a" ? dashPeriode : ""} onChange={e => setDashPeriode(e.target.value || "tout")} style={{
+            minHeight: 48, padding: "0 12px", borderRadius: 8, cursor: "pointer", fontFamily: "inherit", fontSize: 16, fontWeight: 600,
+            border: dashPeriode[0] === "a" ? "2px solid " + C.accent : "1px solid #C5CEC8", background: dashPeriode[0] === "a" ? C.accentLight : "#fff", color: C.text,
+          }}>
+            <option value="">Par année</option>
+            {dashPlage.annees.map(a => <option key={a} value={"a" + a}>{"Année " + a}</option>)}
+          </select>
+        </div>
+        <div style={{ fontSize: 16, color: C.muted, marginBottom: 16 }}>{textePeriode}</div>
 
         {/* KPI */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", background: "#fff", border: "1px solid " + C.border, borderRadius: 10, overflow: "hidden", marginBottom: 20 }}>
@@ -2273,19 +2361,19 @@ export default function App() {
         <div style={{ background: "#fff", borderRadius: 10, border: "1px solid " + C.border, padding: 20, marginBottom: 20 }}>
           <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Chiffre d'affaires mensuel (TTC)</div>
           {monthlyData.length === 0 ? (
-            <div style={{ padding: 20, textAlign: "center", color: C.muted }}>Aucune donnée</div>
+            <div style={{ padding: 20, textAlign: "center", color: C.muted }}>Aucune vente sur cette période</div>
           ) : (
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 262, paddingTop: 10 }}>
-              {monthlyData.map(([month, data]) => {
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 262, paddingTop: 10, overflowX: "auto" }}>
+              {chartData.map(([month, data]) => {
                 const [y, m] = month.split("-");
                 const pct = (data.ttc / maxTTC) * 100;
                 return (
-                  <div key={month} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: C.goldDark }}>{fmtTTC2(data.ttc)}</div>
-                    <div style={{ width: "100%", maxWidth: 84, background: C.accent, borderRadius: "4px 4px 0 0", height: Math.max(pct * 1.6, 4), transition: "height .5s" }} />
-                    <div style={{ fontSize: 11, color: C.muted, fontWeight: 600 }}>{MOIS[parseInt(m) - 1]}</div>
-                    <div style={{ fontSize: 10, color: C.muted }}>{y}</div>
-                    <div style={{ fontSize: 10, color: C.blue }}>{data.count + " fac."}</div>
+                  <div key={month} style={{ flex: "1 0 66px", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: C.goldDark, whiteSpace: "nowrap" }}>{fmtTTC2(data.ttc)}</div>
+                    <div style={{ width: "100%", maxWidth: 84, background: C.accent, borderRadius: "4px 4px 0 0", height: data.count > 0 || data.ttc > 0 ? Math.max(pct * 1.6, 4) : 0, transition: "height .5s" }} />
+                    <div style={{ fontSize: 13, color: C.text, fontWeight: 600 }}>{MOIS[parseInt(m) - 1]}</div>
+                    <div style={{ fontSize: 12, color: C.muted }}>{y}</div>
+                    <div style={{ fontSize: 12, color: C.blue }}>{data.count + " fac."}</div>
                   </div>
                 );
               })}
@@ -2293,28 +2381,88 @@ export default function App() {
           )}
         </div>
 
-        {/* Top 10 produits */}
-        <div style={{ background: "#fff", borderRadius: 10, border: "1px solid " + C.border, padding: 20 }}>
-          <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Top 10 produits (CA HT)</div>
-          {topProducts.length === 0 ? (
-            <div style={{ padding: 20, textAlign: "center", color: C.muted }}>Aucune donnée</div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {topProducts.map((p, i) => (
-                <div key={p.nom} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <div style={{ width: 30, fontSize: 18, fontWeight: 800, color: i < 3 ? C.gold : C.muted, textAlign: "center" }}>{i + 1}</div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                      <span style={{ fontSize: 15, fontWeight: 600 }}>{p.nom}</span>
-                      <span style={{ fontSize: 15, fontWeight: 700, color: C.goldDark }}>{fmt(p.ht)} <span style={{ color: C.muted, fontWeight: 400, fontSize: 13 }}>({p.qte} vendus)</span></span>
+        {/* Top 10 produits : colonnes + camembert */}
+        <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "stretch", marginBottom: 20 }}>
+          <div style={{ flex: "2 1 600px", minWidth: 0, background: "#fff", borderRadius: 10, border: "1px solid " + C.border, padding: 20 }}>
+            <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Top 10 produits (CA HT)</div>
+            {topProducts.length === 0 ? (
+              <div style={{ padding: 20, textAlign: "center", color: C.muted }}>Aucune vente sur cette période</div>
+            ) : (
+              <div style={{ overflowX: "auto" }}>
+                <div style={{ display: "flex", gap: 4, minWidth: topProducts.length * 63 }}>
+                  {topProducts.map((p, i) => (
+                    <div key={p.nom} title={p.nom + " : " + fmt(p.ht) + " HT, " + p.qte + " vendus"} style={{ flex: "1 1 0", minWidth: 0, maxWidth: 130, textAlign: "center" }}>
+                      <div style={{ height: 230, display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", borderBottom: "1px solid #C5CEC8" }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, whiteSpace: "nowrap", letterSpacing: -0.3, marginBottom: 4 }}>{Math.round(p.ht) + " €"}</div>
+                        <div style={{ width: "72%", maxWidth: 64, height: Math.max(p.ht / topMax * 200, 3), background: C.accent, borderRadius: "4px 4px 0 0", transition: "height .4s" }} />
+                      </div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: C.muted, marginTop: 6 }}>{i + 1}</div>
+                      <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.25, overflowWrap: "anywhere" }}>{p.nom}</div>
+                      <div style={{ fontSize: 13, color: C.muted, marginTop: 3 }}>{p.qte + " vendus"}</div>
                     </div>
-                    <div style={{ height: 8, background: C.accentLight, borderRadius: 4, overflow: "hidden" }}>
-                      <div style={{ height: "100%", width: (p.ht / topMax * 100) + "%", background: i < 3 ? C.gold : C.accent, borderRadius: 4, transition: "width .5s" }} />
-                    </div>
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
+          </div>
+          <div style={{ flex: "1 1 320px", minWidth: 0, background: "#fff", borderRadius: 10, border: "1px solid " + C.border, padding: 20 }}>
+            <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Part de chaque produit (CA HT)</div>
+            {parts.length === 0 ? (
+              <div style={{ padding: 20, textAlign: "center", color: C.muted }}>Aucune vente sur cette période</div>
+            ) : (
+              <>
+                <svg viewBox="0 0 200 200" role="img" aria-label="Part de chaque produit dans le chiffre d'affaires" style={{ display: "block", width: "100%", maxWidth: 230, margin: "0 auto 16px" }}>
+                  {parts.length === 1 ? <circle cx="100" cy="100" r="96" fill={parts[0].couleur} /> : parts.map(p => (
+                    <path key={p.nom} d={p.chemin} fill={p.couleur} stroke="#fff" strokeWidth="2" strokeLinejoin="round"><title>{p.nom + " : " + fmt(p.ht) + " HT, " + fmtPct(p.pct)}</title></path>
+                  ))}
+                  {parts.length > 1 && parts.filter(p => p.num && p.pct >= 5).map(p => (
+                    <text key={p.nom} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="700" fill={p.num === 1 || p.num === 6 ? "#fff" : "#17231D"} style={{ pointerEvents: "none" }}>{p.num}</text>
+                  ))}
+                </svg>
+                <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                  {parts.map(p => (
+                    <div key={p.nom} style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 14 }}>
+                      <span style={{ width: 14, height: 14, borderRadius: 3, background: p.couleur, flexShrink: 0 }} />
+                      <span style={{ flex: 1, minWidth: 0 }}>{(p.num ? p.num + ". " : "") + p.nom}</span>
+                      <span style={{ fontWeight: 700, whiteSpace: "nowrap" }}>{fmtPct(p.pct)}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Moyenne mensuelle par bouteille */}
+        <div style={{ background: "#fff", borderRadius: 10, border: "1px solid " + C.border, padding: 20 }}>
+          <div style={{ fontSize: 18, fontWeight: 700 }}>Bouteilles vendues par mois en moyenne</div>
+          <div style={{ fontSize: 15, color: C.muted, margin: "4px 0 14px" }}>{"Moyenne calculée sur " + dashBouteilles.nb + " mois. Le mois en cours compte comme un mois entier."}</div>
+          {dashBouteilles.liste.length === 0 ? (
+            <div style={{ padding: 20, textAlign: "center", color: C.muted }}>Aucune vente sur cette période</div>
+          ) : (
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 16 }}>
+              <thead>
+                <tr>
+                  {["Bouteille", "Total vendu", "Moyenne par mois"].map((h, i) => (
+                    <th key={h} style={{ padding: "10px 12px", textAlign: i ? "right" : "left", color: C.muted, background: C.goldLight, borderBottom: "1px solid " + C.border, fontWeight: 600, fontSize: 14 }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {dashBouteilles.liste.map(p => (
+                  <tr key={p.nom}>
+                    <td style={{ padding: "9px 12px", borderBottom: "1px solid " + C.border, fontWeight: 600 }}>{p.nom}</td>
+                    <td style={{ padding: "9px 12px", borderBottom: "1px solid " + C.border, textAlign: "right" }}>{p.qte}</td>
+                    <td style={{ padding: "9px 12px", borderBottom: "1px solid " + C.border, textAlign: "right", fontWeight: 700, fontSize: 18 }}>{fmtMoy(p.moyenne)}</td>
+                  </tr>
+                ))}
+                <tr style={{ background: C.goldLight }}>
+                  <td style={{ padding: "11px 12px", borderTop: "2px solid " + C.accent, fontWeight: 700 }}>Toutes les bouteilles</td>
+                  <td style={{ padding: "11px 12px", borderTop: "2px solid " + C.accent, textAlign: "right", fontWeight: 700 }}>{dashBouteilles.total}</td>
+                  <td style={{ padding: "11px 12px", borderTop: "2px solid " + C.accent, textAlign: "right", fontWeight: 700, fontSize: 18 }}>{fmtMoy(dashBouteilles.moyenne)}</td>
+                </tr>
+              </tbody>
+            </table>
           )}
         </div>
       </div>
@@ -2364,7 +2512,7 @@ export default function App() {
         <button className="gt-nav" title="Historique" onClick={() => setShowHistoryModal(true)} style={{ marginTop: "auto", minHeight: 44, padding: "8px 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,.28)", background: "transparent", color: "#fff", cursor: "pointer", fontFamily: "inherit", fontSize: 16, fontWeight: 600, display: "flex", alignItems: "center", gap: 11 }}>
           <Ico n="📋" size={20} /><span className="gt-txt">Historique ({savedInvoices.length})</span>
         </button>
-        <div className="gt-txt" style={{ fontSize: 13, color: "#93AEA1", textAlign: "center", marginTop: 8 }}>v2.6.1</div>
+        <div className="gt-txt" style={{ fontSize: 13, color: "#93AEA1", textAlign: "center", marginTop: 8 }}>v2.7.1</div>
       </nav>
       <main style={{ flex: 1, minWidth: 0 }}>
 
