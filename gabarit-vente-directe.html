@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Gaec Tisserand - Vente Directe</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a2118">
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Segoe UI", Tahoma, Verdana, sans-serif; -webkit-font-smoothing: antialiased; }
+#root { min-height: 100vh; min-height: 100dvh; }
+input, select, button { font-family: inherit; }
+input[type=number]::-webkit-inner-spin-button { opacity: 1; }
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media print{#root{display:none!important;}#print-zone{display:block!important;}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+var useState = React.useState,
+  useMemo = React.useMemo,
+  useEffect = React.useEffect,
+  useRef = React.useRef,
+  useCallback = React.useCallback;
+firebase.initializeApp({
+  apiKey: "AIzaSyDzqTOEKAt5FP-2qK8sCN8baSF3foVgwOY",
+  authDomain: "gaec-tisserand.firebaseapp.com",
+  projectId: "gaec-tisserand",
+  storageBucket: "gaec-tisserand.firebasestorage.app",
+  messagingSenderId: "631365630632",
+  appId: "1:631365630632:web:a6a1fda2582e46a447609d"
+});
+var db = firebase.firestore();
+async function load(k, fb) {
+  try {
+    var doc = await db.collection("gaec").doc(k).get();
+    if (doc.exists) {
+      return doc.data().value;
+    }
+    return fb;
+  } catch (e) {
+    console.error("load error:", k, e);
+    return fb;
+  }
+}
+async function save(k, d) {
+  try {
+    await db.collection("gaec").doc(k).set({
+      value: d,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  } catch (e) {
+    console.error("save error:", k, e);
+  }
+}
+function subscribe(k, cb) {
+  return db.collection("gaec").doc(k).onSnapshot(function (doc) {
+    if (doc.exists) {
+      cb(doc.data().value);
+    }
+  }, function (err) {
+    console.error("subscribe error:", k, err);
+  });
+}
+/*__APP__*/
+</script>
+</body>
+</html>

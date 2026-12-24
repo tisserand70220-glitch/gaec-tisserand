@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Gaec Tisserand - Facturation</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -571,8 +571,9 @@ const DEFAULT_PRODUCTS = [{
 }];
 const fmt = n => n.toFixed(2).replace(".", ",") + " €";
 const fmtN = n => n.toFixed(2).replace(".", ",");
+// + 1e-6 : évite de perdre 1 centime à cause des nombres décimaux (128,20 s'affichait 128,19)
 const fmtTTC2 = n => {
-  const t = Math.floor(n * 100) / 100;
+  const t = Math.floor(n * 100 + 1e-6) / 100;
   return t.toFixed(2).replace(".", ",") + " €";
 };
 const today = () => new Date().toISOString().split("T")[0];
@@ -687,23 +688,74 @@ const DEFAULT_EAN = [{
 
 // ─── PALETTE ────
 const C = {
-  bg: "#EEF0EC",
+  bg: "#F3F5F3",
   card: "#ffffff",
-  gold: "#9C7414",
-  goldLight: "#F6F0DF",
-  goldDark: "#6E5410",
-  text: "#1E2420",
-  muted: "#5E665F",
-  border: "#D6DAD3",
-  danger: "#A8192E",
-  dangerLight: "#F7E9EB",
-  accent: "#2F6B3A",
-  accentLight: "#E7F1E8",
-  blue: "#1F5A96",
-  blueLight: "#E6EEF7",
-  purple: "#5E2A84",
-  purpleLight: "#F1EAF6"
+  gold: "#1F5A43",
+  goldLight: "#F1F5F2",
+  goldDark: "#17231D",
+  text: "#17231D",
+  muted: "#5B6861",
+  border: "#DDE3DE",
+  danger: "#9E1B3C",
+  dangerLight: "#FAEDF0",
+  accent: "#1F5A43",
+  accentLight: "#E8F1EC",
+  blue: "#1F5A43",
+  blueLight: "#F7F9F7",
+  purple: "#17231D",
+  purpleLight: "#F7F9F7",
+  side: "#143529",
+  sideText: "#C9D8D0"
 };
+
+// ─── ICÔNES (traits simples, remplacent les emojis) ────
+const ICONS = {
+  "📝": "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5",
+  "📄": "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5",
+  "✅": "M4.5 12.5l5 5 10-11",
+  "📊": "M4 20h16M7 16v-5M12 16V6M17 16v-8",
+  "📈": "M4 4v16h16M8 14l4-4 3 3 5-6",
+  "🧪": "M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.4 2h11.2a1.5 1.5 0 0 0 1.4-2L14 9V3M7.5 15h9",
+  "⚙️": "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
+  "📦": "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
+  "↩️": "M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2",
+  "↩": "M9 6L4 11l5 5M4 11h10a5 5 0 0 1 0 10h-2",
+  "🏷️": "M4 6v12M7.5 6v12M11 6v12M13.5 6v12M17 6v12M20 6v12",
+  "🖨️": "M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7z",
+  "💾": "M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6",
+  "🗑️": "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
+  "✏️": "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3",
+  "👁️": "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6",
+  "➕": "M12 5v14M5 12h14",
+  "✕": "M6 6l12 12M18 6L6 18",
+  "📋": "M9 9h11v11H9zM5 15H4V4h11v1",
+  "📷": "M4 8h4l1.5-3h5L16 8h4v11H4zM12 10.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
+  "✨": "M12 4v16M4 12h16M7 7l10 10M17 7L7 17",
+  "⬇️": "M12 4v11M7 11l5 5 5-5M4 20h16",
+  "⬆️": "M12 16V5M7 9l5-5 5 5M4 20h16",
+  "⚠️": "M12 4l9 16H3zM12 10v4.5M12 17.4v.1"
+};
+const Ico = ({
+  n,
+  size = 20
+}) => ICONS[n] ? /*#__PURE__*/React.createElement("svg", {
+  width: size,
+  height: size,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: "1.8",
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": "true",
+  style: {
+    display: "inline-block",
+    verticalAlign: "middle",
+    flexShrink: 0
+  }
+}, /*#__PURE__*/React.createElement("path", {
+  d: ICONS[n]
+})) : /*#__PURE__*/React.createElement("span", null, n);
 
 // ─── MODAL COMPONENT ────
 const Modal = ({
@@ -730,7 +782,7 @@ const Modal = ({
       background: "#fff",
       borderRadius: 16,
       padding: "24px 28px",
-      width: wide ? 700 : 440,
+      width: wide ? 840 : 480,
       maxWidth: "95vw",
       maxHeight: "85vh",
       overflow: "auto",
@@ -757,7 +809,7 @@ const Modal = ({
       height: 44,
       borderRadius: 10,
       border: "none",
-      background: "#f5f5f5",
+      background: C.goldLight,
       fontSize: 20,
       cursor: "pointer",
       display: "flex",
@@ -776,32 +828,33 @@ const BigBtn = ({
   textColor = "#fff",
   disabled,
   style: sx
-}) => /*#__PURE__*/React.createElement("button", {
-  onClick: onClick,
-  disabled: disabled,
-  style: {
-    padding: "14px 24px",
-    borderRadius: 10,
-    border: "none",
-    cursor: disabled ? "default" : "pointer",
-    fontFamily: "inherit",
-    fontSize: 16,
-    fontWeight: 700,
-    display: "flex",
-    alignItems: "center",
-    gap: 10,
-    background: disabled ? "#ccc" : color,
-    color: disabled ? "#888" : textColor,
-    opacity: disabled ? 0.6 : 1,
-    transition: "all .15s",
-    minHeight: 52,
-    ...sx
-  }
-}, /*#__PURE__*/React.createElement("span", {
-  style: {
-    fontSize: 22
-  }
-}, icon), " ", label);
+}) => {
+  const leger = color === "#eee";
+  return /*#__PURE__*/React.createElement("button", {
+    onClick: onClick,
+    disabled: disabled,
+    style: {
+      padding: "12px 20px",
+      borderRadius: 8,
+      border: "1px solid " + (disabled ? C.border : leger ? "#C5CEC8" : color),
+      cursor: disabled ? "default" : "pointer",
+      fontFamily: "inherit",
+      fontSize: 16,
+      fontWeight: 600,
+      display: "flex",
+      alignItems: "center",
+      gap: 9,
+      background: disabled ? "#E9EDEA" : leger ? "#fff" : color,
+      color: disabled ? "#7C8881" : textColor,
+      transition: "background .15s",
+      minHeight: 48,
+      ...sx
+    }
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: icon,
+    size: 19
+  }), " ", label);
+};
 
 // ═══════════════════════════════════════════════════════════════════════════
 function App() {
@@ -1770,12 +1823,11 @@ function App() {
   // ─── STYLES ────
   const input = {
     width: "100%",
-    padding: "14px 16px",
-    borderRadius: 10,
-    border: "1px solid " + C.border,
+    padding: "13px 14px",
+    borderRadius: 8,
+    border: "1px solid #C5CEC8",
     fontFamily: "inherit",
     fontSize: 17,
-    outline: "none",
     background: "#fff"
   };
   const select = {
@@ -1885,11 +1937,10 @@ function App() {
       alignItems: "center",
       gap: 12
     }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 22
-    }
-  }, "✅"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: "✅",
+    size: 22
+  }), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1,
       minWidth: 0
@@ -1902,7 +1953,7 @@ function App() {
       textOverflow: "ellipsis",
       whiteSpace: "nowrap"
     }
-  }, clientId === "vd" && "🏠 ", client.nom), /*#__PURE__*/React.createElement("div", {
+  }, clientId === "vd" && "", client.nom), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 13,
       color: C.muted
@@ -1974,7 +2025,7 @@ function App() {
       fontWeight: 700,
       color: "#1565c0"
     }
-  }, "🏠 Vente directe (particulier)"), /*#__PURE__*/React.createElement("option", {
+  }, "Vente directe (particulier)"), /*#__PURE__*/React.createElement("option", {
     disabled: true
   }, "──────────────"), clients.map(c => /*#__PURE__*/React.createElement("option", {
     key: c.id,
@@ -2057,7 +2108,7 @@ function App() {
       gap: 8
     }
   }, /*#__PURE__*/React.createElement("input", {
-    placeholder: "🔍 Rechercher un produit...",
+    placeholder: "Rechercher un produit...",
     value: search,
     onChange: e => setSearch(e.target.value),
     style: {
@@ -2073,7 +2124,7 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement("option", {
     value: "all"
-  }, "📋 Toutes les catégories"), categories.map(c => /*#__PURE__*/React.createElement("option", {
+  }, "Toutes les catégories"), categories.map(c => /*#__PURE__*/React.createElement("option", {
     key: c,
     value: c
   }, c)))), /*#__PURE__*/React.createElement("div", {
@@ -2163,7 +2214,7 @@ function App() {
       position: "sticky",
       top: 16,
       alignSelf: "flex-start",
-      maxHeight: "calc(100vh - 100px)"
+      maxHeight: "calc(100vh - 32px)"
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -2231,11 +2282,6 @@ function App() {
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
-      fontSize: 48,
-      marginBottom: 12
-    }
-  }, "👈"), /*#__PURE__*/React.createElement("div", {
-    style: {
       fontSize: 18,
       color: C.muted
     }
@@ -2253,7 +2299,7 @@ function App() {
         padding: "12px 14px",
         borderRadius: 10,
         marginBottom: 6,
-        background: i % 2 === 0 ? "#fff" : C.goldLight,
+        background: "#fff",
         border: "1px solid " + C.border,
         display: "flex",
         alignItems: "center",
@@ -2365,7 +2411,10 @@ function App() {
         cursor: "pointer",
         flexShrink: 0
       }
-    }, "✕"));
+    }, /*#__PURE__*/React.createElement(Ico, {
+      n: "✕",
+      size: 18
+    })));
   })))), lignes.length > 0 && /*#__PURE__*/React.createElement("div", {
     style: {
       background: C.card,
@@ -2520,7 +2569,7 @@ function App() {
     },
     icon: "💾",
     label: "Enregistrer",
-    color: C.text,
+    color: C.accent,
     disabled: !client
   })))));
 
@@ -3048,7 +3097,7 @@ function App() {
       fontSize: 18,
       fontWeight: 700
     }
-  }, "💾 Sauvegarde des données"), /*#__PURE__*/React.createElement("div", {
+  }, "Sauvegarde des données"), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 14,
       color: C.muted,
@@ -3073,11 +3122,10 @@ function App() {
       gap: 10,
       minHeight: 52
     }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 22
-    }
-  }, "⬆️"), " Restaurer", /*#__PURE__*/React.createElement("input", {
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: "⬆️",
+    size: 22
+  }), " Restaurer", /*#__PURE__*/React.createElement("input", {
     type: "file",
     accept: ".json,application/json",
     onChange: restoreBackup,
@@ -3116,9 +3164,9 @@ function App() {
     style: {
       fontSize: 20,
       fontWeight: 700,
-      color: C.blue
+      color: C.text
     }
-  }, "👥 Mes clients"), /*#__PURE__*/React.createElement(BigBtn, {
+  }, "Mes clients"), /*#__PURE__*/React.createElement(BigBtn, {
     onClick: openNewClient,
     icon: "➕",
     label: "Nouveau client",
@@ -3169,7 +3217,10 @@ function App() {
       fontSize: 18,
       cursor: "pointer"
     }
-  }, "✏️"), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: "✏️",
+    size: 18
+  })), /*#__PURE__*/React.createElement("button", {
     onClick: () => setConfirmDelete({
       label: c.nom,
       action: () => deleteClient(c.id)
@@ -3183,7 +3234,10 @@ function App() {
       fontSize: 18,
       cursor: "pointer"
     }
-  }, "🗑️"))))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: "🗑️",
+    size: 18
+  })))))), /*#__PURE__*/React.createElement("div", {
     style: {
       flex: 1.5,
       display: "flex",
@@ -3210,13 +3264,13 @@ function App() {
     style: {
       fontSize: 20,
       fontWeight: 700,
-      color: C.purple
+      color: C.text
     }
-  }, "📁 Mes catégories"), /*#__PURE__*/React.createElement(BigBtn, {
+  }, "Mes catégories"), /*#__PURE__*/React.createElement(BigBtn, {
     onClick: () => setShowNewCatInput(true),
     icon: "➕",
     label: "Nouvelle catégorie",
-    color: C.purple,
+    color: C.accent,
     style: {
       fontSize: 14,
       padding: "10px 16px"
@@ -3283,7 +3337,10 @@ function App() {
       fontSize: 16,
       cursor: "pointer"
     }
-  }, "✕")), categories.map(cat => {
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: "✕",
+    size: 18
+  }))), categories.map(cat => {
     const count = products.filter(p => p.cat === cat).length;
     return /*#__PURE__*/React.createElement("div", {
       key: cat,
@@ -3321,7 +3378,10 @@ function App() {
         alignItems: "center",
         justifyContent: "center"
       }
-    }, "✏️"));
+    }, /*#__PURE__*/React.createElement(Ico, {
+      n: "✏️",
+      size: 18
+    })));
   }))), /*#__PURE__*/React.createElement("div", {
     style: {
       background: C.card,
@@ -3333,7 +3393,7 @@ function App() {
   }, /*#__PURE__*/React.createElement("div", {
     style: {
       padding: "16px 20px",
-      background: C.accentLight,
+      background: C.blueLight,
       borderBottom: "1px solid " + C.border,
       display: "flex",
       justifyContent: "space-between",
@@ -3343,9 +3403,9 @@ function App() {
     style: {
       fontSize: 20,
       fontWeight: 700,
-      color: C.accent
+      color: C.text
     }
-  }, "🍷 Mes produits"), /*#__PURE__*/React.createElement(BigBtn, {
+  }, "Mes produits"), /*#__PURE__*/React.createElement(BigBtn, {
     onClick: openNewProduct,
     icon: "➕",
     label: "Nouveau produit",
@@ -3462,7 +3522,10 @@ function App() {
       fontSize: 14,
       cursor: "pointer"
     }
-  }, "✕")) : /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: "✕",
+    size: 18
+  }))) : /*#__PURE__*/React.createElement("button", {
     onClick: () => setMovingProduct(p.id),
     title: "Déplacer",
     style: {
@@ -3474,7 +3537,10 @@ function App() {
       fontSize: 16,
       cursor: "pointer"
     }
-  }, "📦"), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: "📦",
+    size: 18
+  })), /*#__PURE__*/React.createElement("button", {
     onClick: () => duplicateProduct(p),
     title: "Dupliquer",
     style: {
@@ -3486,7 +3552,10 @@ function App() {
       fontSize: 16,
       cursor: "pointer"
     }
-  }, "📋"), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: "📋",
+    size: 18
+  })), /*#__PURE__*/React.createElement("button", {
     onClick: () => openEditProduct(p),
     style: {
       width: 40,
@@ -3497,7 +3566,10 @@ function App() {
       fontSize: 16,
       cursor: "pointer"
     }
-  }, "✏️"), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: "✏️",
+    size: 18
+  })), /*#__PURE__*/React.createElement("button", {
     onClick: () => setConfirmDelete({
       label: p.nom,
       action: () => deleteProduct(p.id)
@@ -3511,7 +3583,10 @@ function App() {
       fontSize: 16,
       cursor: "pointer"
     }
-  }, "🗑️")))))));
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: "🗑️",
+    size: 18
+  }))))))));
 
   // ═══════════════════════════════════════════════════════════════════════
   // RECAP PAGE — Monthly summary
@@ -3650,10 +3725,11 @@ function App() {
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 22,
-        fontWeight: 700
+        fontSize: 28,
+        fontWeight: 700,
+        letterSpacing: -0.5
       }
-    }, "📊 Suivi des ventes")), /*#__PURE__*/React.createElement("select", {
+    }, "Suivi des ventes")), /*#__PURE__*/React.createElement("select", {
       value: recapMonth,
       onChange: e => setRecapMonth(e.target.value),
       style: {
@@ -3691,7 +3767,10 @@ function App() {
       style: {
         display: "grid",
         gridTemplateColumns: "repeat(5, 1fr)",
-        gap: 12,
+        background: "#fff",
+        border: "1px solid " + C.border,
+        borderRadius: 10,
+        overflow: "hidden",
         marginBottom: 16
       }
     }, [{
@@ -3727,10 +3806,9 @@ function App() {
     }].map((card, i) => /*#__PURE__*/React.createElement("div", {
       key: i,
       style: {
-        background: card.bg,
-        borderRadius: 10,
-        padding: "18px 20px",
-        border: "1px solid " + C.border
+        background: "#fff",
+        padding: "18px 22px",
+        borderLeft: i ? "1px solid " + C.border : "none"
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -3739,11 +3817,12 @@ function App() {
         fontWeight: 600,
         marginBottom: 6
       }
-    }, card.icon, " ", card.label), /*#__PURE__*/React.createElement("div", {
+    }, card.label), /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 26,
-        fontWeight: 800,
-        color: card.color
+        fontSize: 27,
+        fontWeight: 700,
+        letterSpacing: -0.4,
+        color: card.color === C.danger && card.value !== "0,00 €" ? C.danger : C.text
       }
     }, card.value)))), /*#__PURE__*/React.createElement("div", {
       ref: recapPrintRef,
@@ -3791,33 +3870,34 @@ function App() {
       }
     }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
       style: {
-        background: "#b8860b"
+        background: C.goldLight
       }
     }, ["Produit", "Qté vendue", "Vol. unitaire", "Alcool", "Vol. total", "Alcool pur vendu", "Total HT", "Total TTC"].map((h, i) => /*#__PURE__*/React.createElement("th", {
       key: i,
       style: {
         padding: "10px 12px",
-        color: "#fff",
-        fontWeight: 700,
-        fontSize: 12,
-        textTransform: "uppercase",
+        color: C.muted,
+        background: C.goldLight,
+        borderBottom: "1px solid " + C.border,
+        fontWeight: 600,
+        fontSize: 14,
         textAlign: i === 0 ? "left" : "right"
       }
     }, h)))), /*#__PURE__*/React.createElement("tbody", null, rd.produits.map((p, i) => /*#__PURE__*/React.createElement("tr", {
       key: p.id,
       style: {
-        background: i % 2 === 0 ? "#fff" : "#faf6ee"
+        background: "#fff"
       }
     }, /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "8px 12px",
-        borderBottom: "1px solid #e5dbc8",
+        borderBottom: "1px solid " + C.border,
         fontWeight: 600
       }
     }, p.nom), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "8px 12px",
-        borderBottom: "1px solid #e5dbc8",
+        borderBottom: "1px solid " + C.border,
         textAlign: "right",
         fontSize: 16,
         fontWeight: 700
@@ -3825,21 +3905,21 @@ function App() {
     }, p.qte), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "8px 12px",
-        borderBottom: "1px solid #e5dbc8",
+        borderBottom: "1px solid " + C.border,
         textAlign: "right",
         color: C.muted
       }
     }, p.volume > 0 ? p.volume + " cl" : "—"), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "8px 12px",
-        borderBottom: "1px solid #e5dbc8",
+        borderBottom: "1px solid " + C.border,
         textAlign: "right",
         color: C.muted
       }
     }, p.alcool > 0 ? p.alcool + "%" : "—"), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "8px 12px",
-        borderBottom: "1px solid #e5dbc8",
+        borderBottom: "1px solid " + C.border,
         textAlign: "right",
         fontWeight: 600,
         color: C.accent
@@ -3847,7 +3927,7 @@ function App() {
     }, p.volTotal > 0 ? fmtN(p.volTotal) + " L" : "—"), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "8px 12px",
-        borderBottom: "1px solid #e5dbc8",
+        borderBottom: "1px solid " + C.border,
         textAlign: "right",
         fontWeight: 700,
         color: C.purple
@@ -3855,14 +3935,14 @@ function App() {
     }, p.alcPur > 0 ? fmtN(p.alcPur) + " L" : "—"), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "8px 12px",
-        borderBottom: "1px solid #e5dbc8",
+        borderBottom: "1px solid " + C.border,
         textAlign: "right",
         fontWeight: 700
       }
     }, fmt(p.totalHT)), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "8px 12px",
-        borderBottom: "1px solid #e5dbc8",
+        borderBottom: "1px solid " + C.border,
         textAlign: "right",
         fontWeight: 700,
         color: C.goldDark
@@ -3875,14 +3955,14 @@ function App() {
     }, /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "10px 12px",
-        borderTop: "2px solid #b8860b",
+        borderTop: "2px solid " + C.accent,
         fontWeight: 800,
         fontSize: 15
       }
     }, "TOTAL"), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "10px 12px",
-        borderTop: "2px solid #b8860b",
+        borderTop: "2px solid " + C.accent,
         textAlign: "right",
         fontWeight: 800,
         fontSize: 16
@@ -3890,17 +3970,17 @@ function App() {
     }, rd.produits.reduce((s, p) => s + p.qte, 0)), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "10px 12px",
-        borderTop: "2px solid #b8860b"
+        borderTop: "2px solid " + C.accent
       }
     }), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "10px 12px",
-        borderTop: "2px solid #b8860b"
+        borderTop: "2px solid " + C.accent
       }
     }), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "10px 12px",
-        borderTop: "2px solid #b8860b",
+        borderTop: "2px solid " + C.accent,
         textAlign: "right",
         fontWeight: 800,
         color: C.accent,
@@ -3909,7 +3989,7 @@ function App() {
     }, fmtN(rd.totalVol) + " L"), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "10px 12px",
-        borderTop: "2px solid #b8860b",
+        borderTop: "2px solid " + C.accent,
         textAlign: "right",
         fontWeight: 800,
         color: C.purple,
@@ -3918,7 +3998,7 @@ function App() {
     }, fmtN(rd.totalAlc) + " L"), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "10px 12px",
-        borderTop: "2px solid #b8860b",
+        borderTop: "2px solid " + C.accent,
         textAlign: "right",
         fontWeight: 800,
         fontSize: 15
@@ -3926,7 +4006,7 @@ function App() {
     }, fmt(rd.totalHT)), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "10px 12px",
-        borderTop: "2px solid #b8860b",
+        borderTop: "2px solid " + C.accent,
         textAlign: "right",
         fontWeight: 800,
         fontSize: 15,
@@ -3950,9 +4030,9 @@ function App() {
       style: {
         fontSize: 17,
         fontWeight: 700,
-        color: C.blue
+        color: C.text
       }
-    }, "📄 Factures du mois (" + rd.factures.length + ")")), /*#__PURE__*/React.createElement("div", {
+    }, "Factures du mois (" + rd.factures.length + ")")), /*#__PURE__*/React.createElement("div", {
       style: {
         padding: 10
       }
@@ -3996,7 +4076,8 @@ function App() {
       onClick: () => setViewInvoice(inv),
       icon: "👁️",
       label: "Voir",
-      color: C.blue,
+      color: "#eee",
+      textColor: C.text,
       style: {
         fontSize: 13,
         padding: "6px 12px",
@@ -4009,7 +4090,29 @@ function App() {
   // RECAP ALCOOL PAGE — Monthly alcohol tracking (formula TBD)
   // ═══════════════════════════════════════════════════════════════════════
   // ─── FAMILLE ALCOOL RULES ────
+  // Les Cœurs (liqueurs) passent AVANT les autres règles : ils ne doivent jamais compter dans Mirabelle, Poire ou Cerises au Kirsch
+  const isCoeur = n => /c(œ|oe)ur/i.test(n);
   const FAMILLE_RULES = [{
+    famille: "Cœur de cerise",
+    match: function (n) {
+      return isCoeur(n) && /cerise/i.test(n);
+    }
+  }, {
+    famille: "Cœur de poire",
+    match: function (n) {
+      return isCoeur(n) && /poire/i.test(n);
+    }
+  }, {
+    famille: "Cœur de mirabelle",
+    match: function (n) {
+      return isCoeur(n) && /mirabelle/i.test(n);
+    }
+  }, {
+    famille: "Autres Cœurs",
+    match: function (n) {
+      return isCoeur(n);
+    }
+  }, {
     famille: "Kirsch",
     match: function (n) {
       return /kirsch/i.test(n) && !/cerise/i.test(n);
@@ -4196,10 +4299,11 @@ function App() {
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 22,
-        fontWeight: 700
+        fontSize: 28,
+        fontWeight: 700,
+        letterSpacing: -0.5
       }
-    }, "🧪 Suivi alcool"), /*#__PURE__*/React.createElement("select", {
+    }, "Suivi alcool"), /*#__PURE__*/React.createElement("select", {
       value: recapAlcoolMonth,
       onChange: e => setRecapAlcoolMonth(e.target.value),
       style: {
@@ -4220,7 +4324,7 @@ function App() {
       onClick: handlePrintRecapAlcool,
       icon: "🖨️",
       label: "Imprimer",
-      color: C.purple,
+      color: C.accent,
       style: {
         padding: "10px 18px"
       }
@@ -4237,7 +4341,10 @@ function App() {
       style: {
         display: "grid",
         gridTemplateColumns: "repeat(4, 1fr)",
-        gap: 12,
+        background: "#fff",
+        border: "1px solid " + C.border,
+        borderRadius: 10,
+        overflow: "hidden",
         marginBottom: 16
       }
     }, [{
@@ -4263,14 +4370,13 @@ function App() {
       value: fmtN(rd.totalAlc) + " L",
       icon: "🔥",
       color: "#d32f2f",
-      bg: "#ffebee"
+      bg: C.dangerLight
     }].map((card, i) => /*#__PURE__*/React.createElement("div", {
       key: i,
       style: {
-        background: card.bg,
-        borderRadius: 10,
-        padding: "16px 18px",
-        border: "1px solid " + C.border
+        background: "#fff",
+        padding: "18px 22px",
+        borderLeft: i ? "1px solid " + C.border : "none"
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -4278,11 +4384,12 @@ function App() {
         color: C.muted,
         fontWeight: 600
       }
-    }, card.icon + " " + card.label), /*#__PURE__*/React.createElement("div", {
+    }, card.label), /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 26,
-        fontWeight: 800,
-        color: card.color
+        fontSize: 27,
+        fontWeight: 700,
+        letterSpacing: -0.4,
+        color: card.color === C.danger && card.value !== "0,00 €" ? C.danger : C.text
       }
     }, card.value)))), /*#__PURE__*/React.createElement("div", {
       ref: recapAlcoolPrintRef,
@@ -4305,7 +4412,7 @@ function App() {
         fontWeight: 700,
         color: C.purple
       }
-    }, "🍷 Regroupement par alcool — " + moisNom), /*#__PURE__*/React.createElement("div", {
+    }, "Regroupement par alcool — " + moisNom), /*#__PURE__*/React.createElement("div", {
       className: "subtitle",
       style: {
         fontSize: 13,
@@ -4331,7 +4438,7 @@ function App() {
       }
     }, /*#__PURE__*/React.createElement("thead", null, /*#__PURE__*/React.createElement("tr", {
       style: {
-        background: C.purple,
+        background: C.goldLight,
         position: "sticky",
         top: 0,
         zIndex: 10
@@ -4340,17 +4447,18 @@ function App() {
       key: i,
       style: {
         padding: "10px 14px",
-        color: "#fff",
-        fontWeight: 700,
-        fontSize: 12,
-        textTransform: "uppercase",
+        color: C.muted,
+        background: C.goldLight,
+        borderBottom: "1px solid " + C.border,
+        fontWeight: 600,
+        fontSize: 14,
         textAlign: i === 0 ? "left" : "right"
       }
     }, h)))), /*#__PURE__*/React.createElement("tbody", null, rd.familles.map((fam, i) => /*#__PURE__*/React.createElement(React.Fragment, {
       key: fam.famille
     }, /*#__PURE__*/React.createElement("tr", {
       style: {
-        background: i % 2 === 0 ? "#fff" : C.goldLight
+        background: "#fff"
       }
     }, /*#__PURE__*/React.createElement("td", {
       style: {
@@ -4396,7 +4504,7 @@ function App() {
       key: p.id,
       className: "detail",
       style: {
-        background: i % 2 === 0 ? "#fafafa" : "#fdf8e8"
+        background: "#fff"
       }
     }, /*#__PURE__*/React.createElement("td", {
       style: {
@@ -4586,11 +4694,12 @@ function App() {
           textAlign: "center",
           transition: "all .2s"
         }
-      }, done ? "✅ Saisi" : "À saisir"), /*#__PURE__*/React.createElement(BigBtn, {
+      }, done ? "Saisi" : "À saisir"), /*#__PURE__*/React.createElement(BigBtn, {
         onClick: () => setViewInvoice(inv),
         icon: "👁️",
         label: "Voir",
-        color: C.blue,
+        color: "#eee",
+        textColor: C.text,
         style: {
           fontSize: 13,
           padding: "8px 14px",
@@ -4612,7 +4721,10 @@ function App() {
           cursor: "pointer",
           flexShrink: 0
         }
-      }, "🗑️"));
+      }, /*#__PURE__*/React.createElement(Ico, {
+        n: "🗑️",
+        size: 18
+      })));
     };
     return /*#__PURE__*/React.createElement("div", {
       style: {
@@ -4627,10 +4739,11 @@ function App() {
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 22,
-        fontWeight: 700
+        fontSize: 28,
+        fontWeight: 700,
+        letterSpacing: -0.5
       }
-    }, "✅ Suivi saisie comptable"), /*#__PURE__*/React.createElement("div", {
+    }, "Suivi saisie comptable"), /*#__PURE__*/React.createElement("div", {
       style: {
         marginLeft: "auto",
         display: "flex",
@@ -4640,8 +4753,8 @@ function App() {
       style: {
         padding: "10px 18px",
         borderRadius: 10,
-        background: nonSaisies.length > 0 ? "#ffebee" : C.accentLight,
-        border: "2px solid " + (nonSaisies.length > 0 ? "#ffcdd2" : C.accent)
+        background: nonSaisies.length > 0 ? C.dangerLight : C.accentLight,
+        border: "1px solid " + (nonSaisies.length > 0 ? "#EBCBD3" : C.border)
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
@@ -4649,7 +4762,7 @@ function App() {
         fontWeight: 600,
         color: nonSaisies.length > 0 ? C.danger : C.accent
       }
-    }, nonSaisies.length > 0 ? "⚠️ " + nonSaisies.length + " facture" + (nonSaisies.length > 1 ? "s" : "") + " à saisir" : "✅ Tout est à jour !")), /*#__PURE__*/React.createElement("div", {
+    }, nonSaisies.length > 0 ? "" + nonSaisies.length + " facture" + (nonSaisies.length > 1 ? "s" : "") + " à saisir" : "Tout est à jour !")), /*#__PURE__*/React.createElement("div", {
       style: {
         padding: "10px 18px",
         borderRadius: 10,
@@ -4662,28 +4775,24 @@ function App() {
         fontWeight: 600,
         color: C.accent
       }
-    }, "✅ " + saisies.length + " saisie" + (saisies.length > 1 ? "s" : ""))))), nonSaisies.length > 0 && /*#__PURE__*/React.createElement("div", {
+    }, "" + saisies.length + " saisie" + (saisies.length > 1 ? "s" : ""))))), nonSaisies.length > 0 && /*#__PURE__*/React.createElement("div", {
       style: {
         background: C.card,
         borderRadius: 10,
-        border: "2px solid #ffcdd2",
+        border: "1px solid #EBCBD3",
         overflow: "hidden",
         marginBottom: 16
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
         padding: "14px 18px",
-        background: "#ffebee",
-        borderBottom: "2px solid #ffcdd2",
+        background: C.dangerLight,
+        borderBottom: "1px solid #EBCBD3",
         display: "flex",
         alignItems: "center",
         gap: 10
       }
     }, /*#__PURE__*/React.createElement("span", {
-      style: {
-        fontSize: 22
-      }
-    }, "🔴"), /*#__PURE__*/React.createElement("span", {
       style: {
         fontSize: 18,
         fontWeight: 700,
@@ -4709,14 +4818,9 @@ function App() {
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 48,
-        marginBottom: 12
-      }
-    }, "🎉"), /*#__PURE__*/React.createElement("div", {
-      style: {
         fontSize: 20,
         fontWeight: 700,
-        color: C.accent
+        color: C.text
       }
     }, "Tout est à jour !"), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -4753,10 +4857,11 @@ function App() {
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 22,
-        fontWeight: 700
+        fontSize: 28,
+        fontWeight: 700,
+        letterSpacing: -0.5
       }
-    }, "📦 Bons de livraison"), /*#__PURE__*/React.createElement("div", {
+    }, "Bons de livraison"), /*#__PURE__*/React.createElement("div", {
       style: {
         marginLeft: "auto"
       }
@@ -4810,7 +4915,7 @@ function App() {
       style: {
         fontSize: 17,
         fontWeight: 700,
-        color: C.blue
+        color: C.text
       }
     }, bl.num), /*#__PURE__*/React.createElement("span", {
       style: {
@@ -4852,7 +4957,10 @@ function App() {
         fontSize: 20,
         cursor: "pointer"
       }
-    }, "🗑️")))));
+    }, /*#__PURE__*/React.createElement(Ico, {
+      n: "🗑️",
+      size: 18
+    }))))));
   };
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -4903,10 +5011,11 @@ function App() {
       }
     }, /*#__PURE__*/React.createElement("span", {
       style: {
-        fontSize: 22,
-        fontWeight: 700
+        fontSize: 28,
+        fontWeight: 700,
+        letterSpacing: -0.5
       }
-    }, "↩️ Avoirs / Remboursements")), !showAvoirForm ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    }, "Avoirs / Remboursements")), !showAvoirForm ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       style: {
         background: C.blueLight,
         borderRadius: 10,
@@ -4947,7 +5056,10 @@ function App() {
         fontWeight: 700,
         fontSize: 16
       }
-    }, "↩️"))))), savedAvoirs.length > 0 && /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement(Ico, {
+      n: "↩️",
+      size: 18
+    })))))), savedAvoirs.length > 0 && /*#__PURE__*/React.createElement("div", {
       style: {
         display: "flex",
         flexDirection: "column",
@@ -4958,7 +5070,7 @@ function App() {
       style: {
         padding: "14px 18px",
         borderRadius: 10,
-        border: "2px solid #ffcdd2",
+        border: "1px solid #EBCBD3",
         background: "#fff5f5",
         display: "flex",
         alignItems: "center",
@@ -5024,7 +5136,10 @@ function App() {
         fontSize: 20,
         cursor: "pointer"
       }
-    }, "🗑️")))), savedAvoirs.length === 0 && savedInvoices.length === 0 && /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement(Ico, {
+      n: "🗑️",
+      size: 18
+    }))))), savedAvoirs.length === 0 && savedInvoices.length === 0 && /*#__PURE__*/React.createElement("div", {
       style: {
         padding: 40,
         textAlign: "center",
@@ -5038,7 +5153,7 @@ function App() {
       style: {
         background: "#fff",
         borderRadius: 10,
-        border: "2px solid #ffcdd2",
+        border: "1px solid #EBCBD3",
         padding: 20
       }
     }, /*#__PURE__*/React.createElement("div", {
@@ -5048,7 +5163,7 @@ function App() {
         color: C.danger,
         marginBottom: 12
       }
-    }, "↩️ Avoir sur " + avoirSource.num + " — " + avoirSource.client.nom), /*#__PURE__*/React.createElement("div", {
+    }, "Avoir sur " + avoirSource.num + " — " + avoirSource.client.nom), /*#__PURE__*/React.createElement("div", {
       style: {
         marginBottom: 12
       }
@@ -5104,7 +5219,7 @@ function App() {
         height: 40,
         borderRadius: "8px 0 0 8px",
         border: "1px solid " + C.border,
-        background: "#ffebee",
+        background: C.dangerLight,
         fontSize: 20,
         cursor: "pointer",
         color: C.danger
@@ -5335,7 +5450,7 @@ function App() {
     const left0 = (210 - COLS * LW - (COLS - 1) * GAPX) / 2 + (parseFloat(eanCalib.dx) || 0);
     const top0 = (297 - ROWS * LH) / 2 + (parseFloat(eanCalib.dy) || 0);
     const nomEsc = e.nom.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    const svg = eanPrint.nomChaque ? '<div class="n">' + nomEsc + '</div>' + eanSVGShort(e.code, 34) : eanSVG(e.code, 34);
+    const svg = eanPrint.nomChaque ? '<div class="n">' + nomEsc + '</div>' + eanSVGShort(e.code, 31) : eanSVG(e.code, 31);
     let body = "";
     for (let p = 0; p < pages; p++) {
       body += '<div class="page">';
@@ -5368,10 +5483,11 @@ function App() {
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 22,
-        fontWeight: 700
+        fontSize: 28,
+        fontWeight: 700,
+        letterSpacing: -0.5
       }
-    }, "🏷️ Codes-barres EAN-13"), nbNouveaux > 0 && /*#__PURE__*/React.createElement("div", {
+    }, "Codes-barres EAN-13"), nbNouveaux > 0 && /*#__PURE__*/React.createElement("div", {
       style: {
         padding: "14px 18px",
         background: "#fff8e1",
@@ -5384,7 +5500,7 @@ function App() {
       style: {
         color: "#e65100"
       }
-    }, "⚠️ ", nbNouveaux, " code(s) « À déclarer GS1 »"), /*#__PURE__*/React.createElement("br", null), "Ces codes ont été créés ici. Avant d'imprimer en quantité, vérifiez dans votre espace GS1 France (CodeOnline) qu'ils ne sont pas déjà utilisés, puis déclarez-les. Cliquez ensuite sur « Marquer déclaré »."), /*#__PURE__*/React.createElement("div", {
+    }, nbNouveaux, " code(s) « À déclarer GS1 »"), /*#__PURE__*/React.createElement("br", null), "Ces codes ont été créés ici. Avant d'imprimer en quantité, vérifiez dans votre espace GS1 France (CodeOnline) qu'ils ne sont pas déjà utilisés, puis déclarez-les. Cliquez ensuite sur « Marquer déclaré »."), /*#__PURE__*/React.createElement("div", {
       style: {
         background: C.card,
         borderRadius: 10,
@@ -5397,7 +5513,7 @@ function App() {
         fontWeight: 700,
         marginBottom: 12
       }
-    }, "➕ Ajouter un code"), /*#__PURE__*/React.createElement("div", {
+    }, "Ajouter un code"), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "grid",
         gridTemplateColumns: "1fr 1fr",
@@ -5455,7 +5571,7 @@ function App() {
       onClick: generateEan,
       icon: "✨",
       label: "Créer un nouveau code",
-      color: C.purple
+      color: C.accent
     })), /*#__PURE__*/React.createElement("div", {
       style: {
         fontSize: 13,
@@ -5475,7 +5591,7 @@ function App() {
         fontWeight: 700,
         marginBottom: 12
       }
-    }, "🖨️ Imprimer une planche (65 étiquettes 38 × 21,2 mm)"), /*#__PURE__*/React.createElement("div", {
+    }, "Imprimer une planche (65 étiquettes 38 × 21,2 mm)"), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "grid",
         gridTemplateColumns: "2fr 1fr",
@@ -5645,7 +5761,7 @@ function App() {
         fontSize: 17,
         fontWeight: 700
       }
-    }, "📋 Codes enregistrés (", eanList.length, ")"), sorted.map((e, i) => /*#__PURE__*/React.createElement("div", {
+    }, "Codes enregistrés (", eanList.length, ")"), sorted.map((e, i) => /*#__PURE__*/React.createElement("div", {
       key: e.id,
       style: {
         display: "flex",
@@ -5695,7 +5811,7 @@ function App() {
         background: e.statut === "nouveau" ? "#fff3e0" : C.accentLight,
         color: e.statut === "nouveau" ? "#e65100" : C.accent
       }
-    }, e.statut === "nouveau" ? "À déclarer GS1" : "✅ En vente / déclaré"), /*#__PURE__*/React.createElement("button", {
+    }, e.statut === "nouveau" ? "À déclarer GS1" : "En vente / déclaré"), /*#__PURE__*/React.createElement("button", {
       onClick: () => toggleEanStatut(e.id),
       style: {
         padding: "8px 12px",
@@ -5728,7 +5844,10 @@ function App() {
         cursor: "pointer",
         fontSize: 18
       }
-    }, "🖨️"), /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement(Ico, {
+      n: "🖨️",
+      size: 18
+    })), /*#__PURE__*/React.createElement("button", {
       onClick: () => renameEan(e),
       title: "Renommer",
       style: {
@@ -5736,11 +5855,14 @@ function App() {
         height: 40,
         borderRadius: 8,
         border: "none",
-        background: "#f5f5f5",
+        background: C.goldLight,
         cursor: "pointer",
         fontSize: 18
       }
-    }, "✏️"), /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement(Ico, {
+      n: "✏️",
+      size: 18
+    })), /*#__PURE__*/React.createElement("button", {
       onClick: () => setConfirmDelete({
         label: e.nom + " (" + e.code + ")",
         action: () => deleteEan(e.id)
@@ -5756,7 +5878,10 @@ function App() {
         cursor: "pointer",
         fontSize: 18
       }
-    }, "🗑️")))));
+    }, /*#__PURE__*/React.createElement(Ico, {
+      n: "🗑️",
+      size: 18
+    }))))));
   };
   const dashboardMonthlyData = useMemo(() => {
     const map = {};
@@ -5818,15 +5943,19 @@ function App() {
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 22,
+        fontSize: 28,
         fontWeight: 700,
+        letterSpacing: -0.5,
         marginBottom: 16
       }
-    }, "📈 Tableau de bord"), /*#__PURE__*/React.createElement("div", {
+    }, "Tableau de bord"), /*#__PURE__*/React.createElement("div", {
       style: {
         display: "grid",
         gridTemplateColumns: "repeat(4, 1fr)",
-        gap: 12,
+        background: "#fff",
+        border: "1px solid " + C.border,
+        borderRadius: 10,
+        overflow: "hidden",
         marginBottom: 20
       }
     }, [{
@@ -5856,10 +5985,9 @@ function App() {
     }].map((card, i) => /*#__PURE__*/React.createElement("div", {
       key: i,
       style: {
-        background: card.bg,
-        borderRadius: 10,
-        padding: "18px 20px",
-        border: "1px solid " + C.border
+        background: "#fff",
+        padding: "18px 22px",
+        borderLeft: i ? "1px solid " + C.border : "none"
       }
     }, /*#__PURE__*/React.createElement("div", {
       style: {
@@ -5868,11 +5996,12 @@ function App() {
         fontWeight: 600,
         marginBottom: 6
       }
-    }, card.icon, " ", card.label), /*#__PURE__*/React.createElement("div", {
+    }, card.label), /*#__PURE__*/React.createElement("div", {
       style: {
-        fontSize: 24,
-        fontWeight: 800,
-        color: card.color
+        fontSize: 27,
+        fontWeight: 700,
+        letterSpacing: -0.4,
+        color: card.color === C.danger && card.value !== "0,00 €" ? C.danger : C.text
       }
     }, card.value)))), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -5888,7 +6017,7 @@ function App() {
         fontWeight: 700,
         marginBottom: 16
       }
-    }, "📊 Chiffre d'affaires mensuel (TTC)"), monthlyData.length === 0 ? /*#__PURE__*/React.createElement("div", {
+    }, "Chiffre d'affaires mensuel (TTC)"), monthlyData.length === 0 ? /*#__PURE__*/React.createElement("div", {
       style: {
         padding: 20,
         textAlign: "center",
@@ -5899,7 +6028,7 @@ function App() {
         display: "flex",
         alignItems: "flex-end",
         gap: 8,
-        height: 200,
+        height: 262,
         paddingTop: 10
       }
     }, monthlyData.map(([month, data]) => {
@@ -5923,8 +6052,9 @@ function App() {
       }, fmtTTC2(data.ttc)), /*#__PURE__*/React.createElement("div", {
         style: {
           width: "100%",
-          background: "linear-gradient(180deg, " + C.gold + ", " + C.goldDark + ")",
-          borderRadius: "6px 6px 0 0",
+          maxWidth: 84,
+          background: C.accent,
+          borderRadius: "4px 4px 0 0",
           height: Math.max(pct * 1.6, 4),
           transition: "height .5s"
         }
@@ -5958,7 +6088,7 @@ function App() {
         fontWeight: 700,
         marginBottom: 16
       }
-    }, "🏆 Top 10 produits (CA HT)"), topProducts.length === 0 ? /*#__PURE__*/React.createElement("div", {
+    }, "Top 10 produits (CA HT)"), topProducts.length === 0 ? /*#__PURE__*/React.createElement("div", {
       style: {
         padding: 20,
         textAlign: "center",
@@ -6015,7 +6145,7 @@ function App() {
     }, "(", p.qte, " vendus)"))), /*#__PURE__*/React.createElement("div", {
       style: {
         height: 8,
-        background: "#f0ebe0",
+        background: C.accentLight,
         borderRadius: 4,
         overflow: "hidden"
       }
@@ -6039,117 +6169,121 @@ function App() {
       alignItems: "center",
       justifyContent: "center",
       height: "100vh",
-      fontFamily: "'Atkinson Hyperlegible', system-ui, sans-serif",
+      fontFamily: "'Public Sans', system-ui, sans-serif",
       fontSize: 22,
       color: C.gold
     }
   }, "Chargement...") : /*#__PURE__*/React.createElement("div", {
     style: {
-      fontFamily: "'Atkinson Hyperlegible', system-ui, sans-serif",
+      fontFamily: "'Public Sans', system-ui, sans-serif",
       fontVariantNumeric: "tabular-nums",
       background: C.bg,
       minHeight: "100vh",
-      color: C.text
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
-      background: "#fff",
       color: C.text,
-      borderBottom: "1px solid " + C.border
-    }
-  }, /*#__PURE__*/React.createElement("div", {
-    style: {
       display: "flex",
-      alignItems: "center",
-      gap: 14,
-      padding: "12px 28px 6px"
+      alignItems: "flex-start"
+    }
+  }, /*#__PURE__*/React.createElement("style", null, ".gt-nav:hover{background:rgba(255,255,255,.08)!important}.gt-nav[aria-current=page]{background:#fff!important}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7DB79C;outline-offset:1px}@media(max-width:1180px){.gt-side{width:76px!important;padding:14px 10px!important}.gt-txt{display:none!important}.gt-nav{justify-content:center;position:relative}.gt-badge{position:absolute;top:2px;right:2px}}"), /*#__PURE__*/React.createElement("nav", {
+    className: "gt-side",
+    style: {
+      width: 236,
+      flexShrink: 0,
+      boxSizing: "border-box",
+      background: C.side,
+      color: "#fff",
+      position: "sticky",
+      top: 0,
+      height: "100vh",
+      overflowY: "auto",
+      padding: "20px 14px",
+      display: "flex",
+      flexDirection: "column"
     }
   }, /*#__PURE__*/React.createElement("img", {
     src: "data:image/png;base64," + LOGO_B64,
     alt: "",
     style: {
-      height: 44,
-      width: "auto",
-      display: "block"
+      width: "100%",
+      maxWidth: 122,
+      display: "block",
+      margin: "0 auto 8px",
+      filter: "invert(1)",
+      mixBlendMode: "screen"
     }
   }), /*#__PURE__*/React.createElement("div", {
+    className: "gt-txt",
     style: {
-      fontSize: 21,
-      fontWeight: 700
+      fontSize: 20,
+      fontWeight: 700,
+      textAlign: "center",
+      marginBottom: 14
     }
-  }, "Gaec Tisserand"), /*#__PURE__*/React.createElement("div", {
+  }, "Gaec Tisserand"), [{
+    titre: "Vendre",
+    tabs: [{
+      id: "facture",
+      icon: "📝",
+      label: "Facture"
+    }, {
+      id: "bl",
+      icon: "📦",
+      label: "BL"
+    }, {
+      id: "avoir",
+      icon: "↩️",
+      label: "Avoir"
+    }, {
+      id: "apercu",
+      icon: "🖨️",
+      label: "Imprimer"
+    }]
+  }, {
+    titre: "Suivre",
+    tabs: [{
+      id: "compta",
+      icon: "✅",
+      label: "Saisie compta"
+    }, {
+      id: "recap",
+      icon: "📊",
+      label: "Suivi ventes"
+    }, {
+      id: "recapAlcool",
+      icon: "🧪",
+      label: "Suivi alcool"
+    }, {
+      id: "dashboard",
+      icon: "📈",
+      label: "Dashboard"
+    }]
+  }, {
+    titre: "Régler",
+    tabs: [{
+      id: "gestion",
+      icon: "⚙️",
+      label: "Gérer"
+    }, {
+      id: "ean",
+      icon: "🏷️",
+      label: "Codes-barres"
+    }]
+  }].map(groupe => /*#__PURE__*/React.createElement("div", {
+    key: groupe.titre,
     style: {
-      fontSize: 15,
-      color: C.muted
+      marginBottom: 12
     }
-  }, "Facturation, Fougerolles"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "gt-txt",
     style: {
-      marginLeft: "auto",
       fontSize: 14,
-      color: C.muted
+      color: "#93AEA1",
+      padding: "4px 12px"
     }
-  }, "v2.5.1"), /*#__PURE__*/React.createElement("button", {
-    onClick: () => setShowHistoryModal(true),
-    style: {
-      padding: "8px 14px",
-      borderRadius: 8,
-      border: "1px solid " + C.border,
-      background: "#fff",
-      color: C.text,
-      cursor: "pointer",
-      fontFamily: "inherit",
-      fontSize: 15,
-      fontWeight: 700
-    }
-  }, "Historique (", savedInvoices.length, ")")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: "flex",
-      gap: 2,
-      flexWrap: "wrap",
-      padding: "0 20px"
-    }
-  }, [{
-    id: "facture",
-    icon: "📝",
-    label: "Facture"
-  }, {
-    id: "compta",
-    icon: "✅",
-    label: "Saisie compta"
-  }, {
-    id: "recap",
-    icon: "📊",
-    label: "Suivi ventes"
-  }, {
-    id: "recapAlcool",
-    icon: "🧪",
-    label: "Suivi alcool"
-  }, {
-    id: "gestion",
-    icon: "⚙️",
-    label: "Gérer"
-  }, {
-    id: "bl",
-    icon: "📦",
-    label: "BL"
-  }, {
-    id: "avoir",
-    icon: "↩️",
-    label: "Avoir"
-  }, {
-    id: "dashboard",
-    icon: "📈",
-    label: "Dashboard"
-  }, {
-    id: "ean",
-    icon: "🏷️",
-    label: "Codes-barres"
-  }, {
-    id: "apercu",
-    icon: "🖨️",
-    label: "Imprimer"
-  }].map(tab => /*#__PURE__*/React.createElement("button", {
+  }, groupe.titre), groupe.tabs.map(tab => /*#__PURE__*/React.createElement("button", {
     key: tab.id,
+    title: tab.label,
+    className: "gt-nav",
+    "aria-current": page === tab.id ? "page" : undefined,
     onClick: () => {
       if (tab.id === "facture") {
         setLignes([]);
@@ -6162,24 +6296,32 @@ function App() {
       setPage(tab.id);
     },
     style: {
-      padding: "12px 14px 11px",
+      width: "100%",
+      minHeight: 42,
+      padding: "8px 12px",
       border: "none",
-      borderBottom: "3px solid " + (page === tab.id ? C.gold : "transparent"),
-      background: "none",
+      borderRadius: 8,
+      background: "transparent",
       cursor: "pointer",
       fontFamily: "inherit",
-      fontSize: 16,
-      fontWeight: page === tab.id ? 700 : 400,
-      whiteSpace: "nowrap",
-      flexShrink: 0,
-      color: page === tab.id ? C.text : C.muted,
+      fontSize: 17,
+      fontWeight: page === tab.id ? 700 : 500,
+      textAlign: "left",
+      color: page === tab.id ? C.side : C.sideText,
       display: "flex",
       alignItems: "center",
-      gap: 6
+      gap: 11
     }
-  }, tab.label, tab.id === "compta" && unsavedComptaCount > 0 && /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: tab.icon,
+    size: 20
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "gt-txt"
+  }, tab.label), tab.id === "compta" && unsavedComptaCount > 0 && /*#__PURE__*/React.createElement("span", {
+    className: "gt-badge",
     style: {
-      background: C.danger,
+      marginLeft: "auto",
+      background: "#C8335A",
       color: "#fff",
       borderRadius: 11,
       minWidth: 22,
@@ -6191,34 +6333,72 @@ function App() {
       fontSize: 13,
       fontWeight: 700
     }
-  }, unsavedComptaCount))))), unsavedComptaCount > 0 && page !== "compta" && /*#__PURE__*/React.createElement("div", {
-    onClick: () => setPage("compta"),
+  }, unsavedComptaCount))))), /*#__PURE__*/React.createElement("button", {
+    className: "gt-nav",
+    title: "Historique",
+    onClick: () => setShowHistoryModal(true),
     style: {
-      background: C.danger,
+      marginTop: "auto",
+      minHeight: 44,
+      padding: "8px 12px",
+      borderRadius: 8,
+      border: "1px solid rgba(255,255,255,.28)",
+      background: "transparent",
       color: "#fff",
-      padding: "10px 28px",
+      cursor: "pointer",
+      fontFamily: "inherit",
+      fontSize: 16,
+      fontWeight: 600,
       display: "flex",
       alignItems: "center",
-      gap: 12,
+      gap: 11
+    }
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: "📋",
+    size: 20
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "gt-txt"
+  }, "Historique (", savedInvoices.length, ")")), /*#__PURE__*/React.createElement("div", {
+    className: "gt-txt",
+    style: {
+      fontSize: 13,
+      color: "#93AEA1",
+      textAlign: "center",
+      marginTop: 8
+    }
+  }, "v2.6.1")), /*#__PURE__*/React.createElement("main", {
+    style: {
+      flex: 1,
+      minWidth: 0
+    }
+  }, unsavedComptaCount > 0 && page !== "compta" && /*#__PURE__*/React.createElement("div", {
+    onClick: () => setPage("compta"),
+    style: {
+      background: C.dangerLight,
+      color: C.danger,
+      borderBottom: "1px solid #EBCBD3",
+      padding: "10px 24px",
+      display: "flex",
+      alignItems: "center",
+      gap: 10,
       cursor: "pointer"
     }
-  }, /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 24
-    }
-  }, "⚠️"), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(Ico, {
+    n: "⚠️",
+    size: 20
+  }), /*#__PURE__*/React.createElement("span", {
     style: {
       fontSize: 16,
-      fontWeight: 700
+      fontWeight: 600
     }
-  }, "Attention : " + unsavedComptaCount + " facture" + (unsavedComptaCount > 1 ? "s" : "") + " non saisie" + (unsavedComptaCount > 1 ? "s" : "") + " dans le logiciel comptable"), /*#__PURE__*/React.createElement("span", {
+  }, unsavedComptaCount + " facture" + (unsavedComptaCount > 1 ? "s" : "") + " à saisir dans le logiciel comptable"), /*#__PURE__*/React.createElement("span", {
     style: {
       marginLeft: "auto",
-      fontSize: 14,
-      opacity: 0.8,
+      fontSize: 16,
+      fontWeight: 600,
       textDecoration: "underline"
     }
-  }, "Voir le suivi →")), msg && /*#__PURE__*/React.createElement("div", {
+  }, "Voir le suivi")), msg && /*#__PURE__*/React.createElement("div", {
     style: {
       position: "fixed",
       top: 80,
@@ -6234,9 +6414,9 @@ function App() {
       zIndex: 999,
       animation: "none"
     }
-  }, "✅ ", msg), page === "facture" && FacturePage(), page === "compta" && ComptaPage(), page === "recap" && RecapPage(), page === "recapAlcool" && RecapAlcoolPage(), page === "gestion" && /*#__PURE__*/React.createElement(React.Fragment, null, BackupBlock(), GestionPage()), page === "bl" && BLPage(), page === "avoir" && AvoirPage(), page === "dashboard" && DashboardPage(), page === "ean" && EanPage(), page === "apercu" && ApercuPage(), /*#__PURE__*/React.createElement(Modal, {
+  }, msg), page === "facture" && FacturePage(), page === "compta" && ComptaPage(), page === "recap" && RecapPage(), page === "recapAlcool" && RecapAlcoolPage(), page === "gestion" && /*#__PURE__*/React.createElement(React.Fragment, null, BackupBlock(), GestionPage()), page === "bl" && BLPage(), page === "avoir" && AvoirPage(), page === "dashboard" && DashboardPage(), page === "ean" && EanPage(), page === "apercu" && ApercuPage()), /*#__PURE__*/React.createElement(Modal, {
     show: showVenteDirecte,
-    title: "🏠 Vente directe — Client particulier",
+    title: "Vente directe — Client particulier",
     onClose: () => {
       setShowVenteDirecte(false);
       if (!venteDirecteClient) setClientId("");
@@ -6318,7 +6498,7 @@ function App() {
     color: C.blue
   }))), /*#__PURE__*/React.createElement(Modal, {
     show: showClientModal,
-    title: editingItem ? "✏️ Modifier le client" : "➕ Nouveau client",
+    title: editingItem ? "Modifier le client" : "Nouveau client",
     onClose: () => setShowClientModal(false)
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -6373,7 +6553,7 @@ function App() {
     color: C.blue
   }))), /*#__PURE__*/React.createElement(Modal, {
     show: showProductModal,
-    title: editingItem ? "✏️ Modifier le produit" : "➕ Nouveau produit",
+    title: editingItem ? "Modifier le produit" : "Nouveau produit",
     onClose: () => setShowProductModal(false)
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -6431,7 +6611,7 @@ function App() {
       cursor: "pointer",
       padding: "10px 16px",
       borderRadius: 10,
-      background: productForm.composite ? C.purpleLight : "#f5f5f5",
+      background: productForm.composite ? C.purpleLight : C.goldLight,
       border: "2px solid " + (productForm.composite ? C.purple : C.border)
     }
   }, /*#__PURE__*/React.createElement("input", {
@@ -6466,7 +6646,7 @@ function App() {
       color: C.purple,
       marginBottom: 10
     }
-  }, "💡 Ce produit a deux taux de TVA"), /*#__PURE__*/React.createElement("div", {
+  }, "Ce produit a deux taux de TVA"), /*#__PURE__*/React.createElement("div", {
     style: {
       display: "grid",
       gridTemplateColumns: "1fr 1fr",
@@ -6596,7 +6776,7 @@ function App() {
     color: C.accent
   }))), /*#__PURE__*/React.createElement(Modal, {
     show: showHistoryModal,
-    title: "📂 Historique des factures",
+    title: "Historique des factures",
     onClose: () => setShowHistoryModal(false),
     wide: true
   }, savedInvoices.length === 0 ? /*#__PURE__*/React.createElement("p", {
@@ -6630,7 +6810,7 @@ function App() {
         borderBottom: "3px solid " + C.gold,
         marginBottom: 12
       }
-    }, "📅 ", year), Object.keys(grouped[year]).sort((a, b) => b - a).map(month => {
+    }, year), Object.keys(grouped[year]).sort((a, b) => b - a).map(month => {
       const invs = grouped[year][month];
       const monthTotal = invs.reduce((s, i) => s + i.totals.totalTTC, 0);
       return /*#__PURE__*/React.createElement("div", {
@@ -6728,7 +6908,8 @@ function App() {
         onClick: () => setViewInvoice(inv),
         icon: "👁️",
         label: "Voir",
-        color: C.blue,
+        color: "#eee",
+        textColor: C.text,
         style: {
           fontSize: 13,
           padding: "6px 12px"
@@ -6748,11 +6929,14 @@ function App() {
           fontSize: 16,
           cursor: "pointer"
         }
-      }, "🗑️")))));
+      }, /*#__PURE__*/React.createElement(Ico, {
+        n: "🗑️",
+        size: 18
+      }))))));
     }))));
   })()), /*#__PURE__*/React.createElement(Modal, {
     show: showCatRenameModal,
-    title: "✏️ Renommer la catégorie",
+    title: "Renommer la catégorie",
     onClose: () => setShowCatRenameModal(false)
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -6790,10 +6974,10 @@ function App() {
     onClick: renameCategory,
     icon: "💾",
     label: "Renommer",
-    color: C.purple
+    color: C.accent
   }))), /*#__PURE__*/React.createElement(Modal, {
     show: !!viewInvoice,
-    title: viewInvoice ? "👁️ " + viewInvoice.num + " — Consultation" : "",
+    title: viewInvoice ? "" + viewInvoice.num + " — Consultation" : "",
     onClose: () => setViewInvoice(null),
     wide: true
   }, viewInvoice && (() => {
@@ -6924,7 +7108,7 @@ function App() {
     }, "Total HT"))), /*#__PURE__*/React.createElement("tbody", null, inv.lignes.map((l, i) => /*#__PURE__*/React.createElement("tr", {
       key: l.id || i,
       style: {
-        background: i % 2 === 0 ? "#fff" : C.goldLight
+        background: "#fff"
       }
     }, /*#__PURE__*/React.createElement("td", {
       style: {
@@ -7024,7 +7208,7 @@ function App() {
     }, fmtTTC2(t.totalTTC)))));
   })()), /*#__PURE__*/React.createElement(ConfirmModal, null), /*#__PURE__*/React.createElement(Modal, {
     show: eanScanOpen,
-    title: "📷 Scanner un code-barres",
+    title: "Scanner un code-barres",
     onClose: () => setEanScanOpen(false)
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -7049,7 +7233,7 @@ function App() {
     }
   }, eanScanErr)), /*#__PURE__*/React.createElement(Modal, {
     show: !!blPrompt,
-    title: "📦 Bon de livraison",
+    title: "Bon de livraison",
     onClose: () => setBLPrompt(null)
   }, blPrompt && /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     style: {
