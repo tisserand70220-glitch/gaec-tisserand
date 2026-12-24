@@ -2301,13 +2301,11 @@ export default function App() {
     const pDebut = dashPlage.mois[0], pFin = dashPlage.mois[dashPlage.mois.length - 1];
     const textePeriode = !pDebut ? "" : pDebut === pFin ? nomMois(pDebut) : nomMois(pDebut) + " à " + nomMois(pFin);
 
-    // Camembert : les 6 premiers produits, le reste regroupé
-    const COULEURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"];
-    const positifs = dashboardTopProducts.tous.filter(p => p.ht > 0);
-    const totalParts = positifs.reduce((t, p) => t + p.ht, 0);
-    const resteHT = positifs.slice(6).reduce((t, p) => t + p.ht, 0);
-    const parts = positifs.slice(0, 6).map((p, i) => ({ nom: p.nom, ht: p.ht, num: i + 1, couleur: COULEURS[i] }));
-    if (resteHT > 0) parts.push({ nom: "Autres produits (" + (positifs.length - 6) + ")", ht: resteHT, num: null, couleur: "#B4BDB7" });
+    // Camembert : les 10 premiers produits, mêmes numéros que les colonnes. Le cercle entier = le top 10
+    const COULEURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#e34948", "#4fb3d9", "#8a5a2b"];
+    const parts = topProducts.filter(p => p.ht > 0).map((p, i) => ({ nom: p.nom, ht: p.ht, num: i + 1, couleur: COULEURS[i], encre: [1, 6, 7, 8, 10].includes(i + 1) ? "#fff" : "#17231D" }));
+    const totalParts = parts.reduce((t, p) => t + p.ht, 0);
+    const totalVentes = dashboardTopProducts.tous.filter(p => p.ht > 0).reduce((t, p) => t + p.ht, 0);
     let angle = -Math.PI / 2;
     parts.forEach(p => {
       const a = p.ht / totalParts * 2 * Math.PI, f = angle + a, mi = angle + a / 2;
@@ -2406,24 +2404,25 @@ export default function App() {
             )}
           </div>
           <div style={{ flex: "1 1 320px", minWidth: 0, background: "#fff", borderRadius: 10, border: "1px solid " + C.border, padding: 20 }}>
-            <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Part de chaque produit (CA HT)</div>
+            <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>Répartition du top 10 (CA HT)</div>
+            {parts.length > 0 && <div style={{ fontSize: 14, color: C.muted, marginBottom: 14 }}>{"Ces produits font " + fmtPct(totalParts / totalVentes * 100) + " de toutes les ventes."}</div>}
             {parts.length === 0 ? (
               <div style={{ padding: 20, textAlign: "center", color: C.muted }}>Aucune vente sur cette période</div>
             ) : (
               <>
-                <svg viewBox="0 0 200 200" role="img" aria-label="Part de chaque produit dans le chiffre d'affaires" style={{ display: "block", width: "100%", maxWidth: 230, margin: "0 auto 16px" }}>
+                <svg viewBox="0 0 200 200" role="img" aria-label="Répartition du chiffre d'affaires entre les 10 premiers produits" style={{ display: "block", width: "100%", maxWidth: 230, margin: "0 auto 16px" }}>
                   {parts.length === 1 ? <circle cx="100" cy="100" r="96" fill={parts[0].couleur} /> : parts.map(p => (
                     <path key={p.nom} d={p.chemin} fill={p.couleur} stroke="#fff" strokeWidth="2" strokeLinejoin="round"><title>{p.nom + " : " + fmt(p.ht) + " HT, " + fmtPct(p.pct)}</title></path>
                   ))}
-                  {parts.length > 1 && parts.filter(p => p.num && p.pct >= 5).map(p => (
-                    <text key={p.nom} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="700" fill={p.num === 1 || p.num === 6 ? "#fff" : "#17231D"} style={{ pointerEvents: "none" }}>{p.num}</text>
+                  {parts.length > 1 && parts.filter(p => p.pct >= 4).map(p => (
+                    <text key={p.nom} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="700" fill={p.encre} style={{ pointerEvents: "none" }}>{p.num}</text>
                   ))}
                 </svg>
                 <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
                   {parts.map(p => (
                     <div key={p.nom} style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 14 }}>
                       <span style={{ width: 14, height: 14, borderRadius: 3, background: p.couleur, flexShrink: 0 }} />
-                      <span style={{ flex: 1, minWidth: 0 }}>{(p.num ? p.num + ". " : "") + p.nom}</span>
+                      <span style={{ flex: 1, minWidth: 0 }}>{p.num + ". " + p.nom}</span>
                       <span style={{ fontWeight: 700, whiteSpace: "nowrap" }}>{fmtPct(p.pct)}</span>
                     </div>
                   ))}
@@ -2512,7 +2511,7 @@ export default function App() {
         <button className="gt-nav" title="Historique" onClick={() => setShowHistoryModal(true)} style={{ marginTop: "auto", minHeight: 44, padding: "8px 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,.28)", background: "transparent", color: "#fff", cursor: "pointer", fontFamily: "inherit", fontSize: 16, fontWeight: 600, display: "flex", alignItems: "center", gap: 11 }}>
           <Ico n="📋" size={20} /><span className="gt-txt">Historique ({savedInvoices.length})</span>
         </button>
-        <div className="gt-txt" style={{ fontSize: 13, color: "#93AEA1", textAlign: "center", marginTop: 8 }}>v2.7.1</div>
+        <div className="gt-txt" style={{ fontSize: 13, color: "#93AEA1", textAlign: "center", marginTop: 8 }}>v2.7.2</div>
       </nav>
       <main style={{ flex: 1, minWidth: 0 }}>
 

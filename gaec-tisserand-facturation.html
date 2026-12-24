@@ -6034,23 +6034,17 @@ function App() {
       pFin = dashPlage.mois[dashPlage.mois.length - 1];
     const textePeriode = !pDebut ? "" : pDebut === pFin ? nomMois(pDebut) : nomMois(pDebut) + " à " + nomMois(pFin);
 
-    // Camembert : les 6 premiers produits, le reste regroupé
-    const COULEURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"];
-    const positifs = dashboardTopProducts.tous.filter(p => p.ht > 0);
-    const totalParts = positifs.reduce((t, p) => t + p.ht, 0);
-    const resteHT = positifs.slice(6).reduce((t, p) => t + p.ht, 0);
-    const parts = positifs.slice(0, 6).map((p, i) => ({
+    // Camembert : les 10 premiers produits, mêmes numéros que les colonnes. Le cercle entier = le top 10
+    const COULEURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#e34948", "#4fb3d9", "#8a5a2b"];
+    const parts = topProducts.filter(p => p.ht > 0).map((p, i) => ({
       nom: p.nom,
       ht: p.ht,
       num: i + 1,
-      couleur: COULEURS[i]
+      couleur: COULEURS[i],
+      encre: [1, 6, 7, 8, 10].includes(i + 1) ? "#fff" : "#17231D"
     }));
-    if (resteHT > 0) parts.push({
-      nom: "Autres produits (" + (positifs.length - 6) + ")",
-      ht: resteHT,
-      num: null,
-      couleur: "#B4BDB7"
-    });
+    const totalParts = parts.reduce((t, p) => t + p.ht, 0);
+    const totalVentes = dashboardTopProducts.tous.filter(p => p.ht > 0).reduce((t, p) => t + p.ht, 0);
     let angle = -Math.PI / 2;
     parts.forEach(p => {
       const a = p.ht / totalParts * 2 * Math.PI,
@@ -6371,9 +6365,15 @@ function App() {
       style: {
         fontSize: 18,
         fontWeight: 700,
-        marginBottom: 16
+        marginBottom: 4
       }
-    }, "Part de chaque produit (CA HT)"), parts.length === 0 ? /*#__PURE__*/React.createElement("div", {
+    }, "Répartition du top 10 (CA HT)"), parts.length > 0 && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 14,
+        color: C.muted,
+        marginBottom: 14
+      }
+    }, "Ces produits font " + fmtPct(totalParts / totalVentes * 100) + " de toutes les ventes."), parts.length === 0 ? /*#__PURE__*/React.createElement("div", {
       style: {
         padding: 20,
         textAlign: "center",
@@ -6382,7 +6382,7 @@ function App() {
     }, "Aucune vente sur cette période") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("svg", {
       viewBox: "0 0 200 200",
       role: "img",
-      "aria-label": "Part de chaque produit dans le chiffre d'affaires",
+      "aria-label": "Répartition du chiffre d'affaires entre les 10 premiers produits",
       style: {
         display: "block",
         width: "100%",
@@ -6401,7 +6401,7 @@ function App() {
       stroke: "#fff",
       strokeWidth: "2",
       strokeLinejoin: "round"
-    }, /*#__PURE__*/React.createElement("title", null, p.nom + " : " + fmt(p.ht) + " HT, " + fmtPct(p.pct)))), parts.length > 1 && parts.filter(p => p.num && p.pct >= 5).map(p => /*#__PURE__*/React.createElement("text", {
+    }, /*#__PURE__*/React.createElement("title", null, p.nom + " : " + fmt(p.ht) + " HT, " + fmtPct(p.pct)))), parts.length > 1 && parts.filter(p => p.pct >= 4).map(p => /*#__PURE__*/React.createElement("text", {
       key: p.nom,
       x: p.x,
       y: p.y,
@@ -6409,7 +6409,7 @@ function App() {
       dominantBaseline: "central",
       fontSize: "13",
       fontWeight: "700",
-      fill: p.num === 1 || p.num === 6 ? "#fff" : "#17231D",
+      fill: p.encre,
       style: {
         pointerEvents: "none"
       }
@@ -6440,7 +6440,7 @@ function App() {
         flex: 1,
         minWidth: 0
       }
-    }, (p.num ? p.num + ". " : "") + p.nom), /*#__PURE__*/React.createElement("span", {
+    }, p.num + ". " + p.nom), /*#__PURE__*/React.createElement("span", {
       style: {
         fontWeight: 700,
         whiteSpace: "nowrap"
@@ -6742,7 +6742,7 @@ function App() {
       textAlign: "center",
       marginTop: 8
     }
-  }, "v2.7.1")), /*#__PURE__*/React.createElement("main", {
+  }, "v2.7.2")), /*#__PURE__*/React.createElement("main", {
     style: {
       flex: 1,
       minWidth: 0
